@@ -1,0 +1,91 @@
+import time
+import logging
+import os
+import evaluate
+from huggingface_hub import InferenceClient
+
+logger = logging.getLogger(__name__)
+
+# YOUR EXACT PROMPT
+JUDGE_PROMPT = """Grade the system's answer.
+Question: {q}
+Correct answer: {correct}
+System answer: {answer}
+
+Reply with only PASS or FAIL.
+PASS = the system answer correctly addresses the question with no major errors.
+FAIL = the answer is wrong, missing, or contradicts the correct answer."""
+
+class MetricsService:
+    def __init__(self, model_name="gemini-1.5-flash"):
+        self.model_name = model_name.lower()
+        self.hf_token = os.environ.get("HF_TOKEN")
+        
+        # Setup as per your implementation
+        self.client = InferenceClient(
+            model="meta-llama/Llama-3.1-8B-Instruct",
+            token=self.hf_token
+        )
+        self.bertscore = evaluate.load("bertscore")
+
+        self.tiers = {
+            "flash": {"input": 0.075, "output": 0.30},
+            "pro": {"input": 3.50, "output": 10.50}
+        }
+
+    def calculate_cost(self, input_tokens, output_tokens):
+        prices = self.tiers["flash"]
+        if "pro" in self.model_name:
+            prices = self.tiers["pro"]
+        return ((input_tokens / 1_000_000) * prices["input"]) + ((output_tokens / 1_000_000) * prices["output"])
+
+    def process_metrics(self, client, query, answer, context, usage_metadata, start_time, abstracts_list=None):
+        """EXACT implementation with NO truncation."""
+        # 1. Prepare "Correct Answer" (Everything)
+        ground_truth = "\n\n".join(abstracts_list) if abstracts_list else context
+        
+        # 2. LLM-as-a-Judge (Your exact code, full context)
+        prompt = JUDGE_PROMPT.format(
+            q=query,
+            correct=ground_truth, # SEND EVERYTHING
+            answer=answer
+        )
+        
+        try:
+            verdict = self.client.chat_completion(
+                [{"role": "user", "content": prompt}],
+                max_tokens=20, 
+                temperature=0.0
+            )
+            judge_pass = "PASS" in verdict.choices[0].message.content.upper()
+        except Exception as e:
+            logger.error(f"Judge error: {e}")
+            judge_pass = False
+
+        # 3. BERTScore (Your exact code, joined context)
+        try:
+            bert_results = self.bertscore.compute(
+                predictions=[answer],
+                references=[ground_truth],
+                lang="en",
+                rescale_with_baseline=True
+            )
+            f1_score = float(bert_results["f1"][0])
+        except Exception as e:
+            logger.error(f"BERTScore error: {e}")
+            f1_score = 0.0
+
+        # 4. Latency and Cost
+        end_time = time.time()
+        input_tokens = usage_metadata.prompt_token_count if usage_metadata else 0
+        output_tokens = usage_metadata.candidates_token_count if usage_metadata else 0
+        
+        return {
+            "tokens": {"input": input_tokens, "output": output_tokens, "total": input_tokens + output_tokens},
+            "latency_seconds": round(end_time - start_time, 2),
+            "cost_usd": f"{self.calculate_cost(input_tokens, output_tokens):.6f}",
+            "accuracy": {
+                "llm_judge": "PASS" if judge_pass else "FAIL",
+                "bert_score": f1_score
+            }
+        }

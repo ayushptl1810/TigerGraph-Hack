@@ -3,3 +3,4 @@ data/
 __pycache__
 .venv/
 .DS_Store
+metadata_index.json
