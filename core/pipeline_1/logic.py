@@ -39,7 +39,7 @@ class PipelineLLMOnly:
             self.client = None
             logger.warning("GEMINI_API_KEY not found. LLM calls will fail.")
 
-    def run(self, query):
+    def run(self, query, ground_truth=None):
         start_time = time.time()
         logger.info(f"--- Pipeline Run Started ---")
         logger.info(f"Query: {query}")
@@ -102,7 +102,8 @@ class PipelineLLMOnly:
                 context=full_context,
                 usage_metadata=usage,
                 start_time=start_time,
-                abstracts_list=abstracts # Pass the list, not the joined string
+                abstracts_list=abstracts,
+                ground_truth=ground_truth
             )
             
             return {

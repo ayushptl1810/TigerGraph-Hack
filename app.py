@@ -5,12 +5,8 @@ import importlib.util
 import sys
 from pathlib import Path
 
-# Dynamic import for hyphenated folder name 'pipeline-1'
-pipeline_1_path = Path("core/pipeline-1/logic.py")
-spec = importlib.util.spec_from_file_location("pipeline_1_logic", pipeline_1_path)
-pipeline_1_module = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(pipeline_1_module)
-PipelineLLMOnly = pipeline_1_module.PipelineLLMOnly
+from core.pipeline_1.logic import PipelineLLMOnly
+from core.pipeline_2.logic import PipelineRAG
 
 app = FastAPI(
     title="SEC Dataset API",
@@ -24,6 +20,7 @@ class QueryRequest(BaseModel):
 
 # Initialize Pipeline (Scaling up for full context)
 pipeline_baseline = PipelineLLMOnly(top_n=20, max_full_text=20)
+pipeline_rag = PipelineRAG(retrieval_top_k=50, rerank_top_n=10, max_full_text=3)
 
 @app.get("/")
 async def root():
@@ -37,6 +34,19 @@ async def query_baseline(request: QueryRequest):
     """
     if not request.query:
         raise HTTPException(status_code=400, detail="Query cannot be empty")
-    
+
     result = pipeline_baseline.run(request.query)
+    return result
+
+
+@app.post("/query/rag")
+async def query_rag(request: QueryRequest):
+    """
+    Pipeline 2: Hybrid RAG.
+    Hybrid vector search + cross-encoder rerank + Groq LLM synthesis.
+    """
+    if not request.query:
+        raise HTTPException(status_code=400, detail="Query cannot be empty")
+
+    result = pipeline_rag.run(request.query)
     return result

@@ -30,24 +30,32 @@ class MetricsService:
 
         self.tiers = {
             "flash": {"input": 0.075, "output": 0.30},
-            "pro": {"input": 3.50, "output": 10.50}
+            "pro": {"input": 3.50, "output": 10.50},
+            "groq_large": {"input": 0.59, "output": 0.79},
+            "groq_small": {"input": 0.05, "output": 0.08},
         }
 
     def calculate_cost(self, input_tokens, output_tokens):
-        prices = self.tiers["flash"]
-        if "pro" in self.model_name:
+        if "70b" in self.model_name or "versatile" in self.model_name:
+            prices = self.tiers["groq_large"]
+        elif "8b" in self.model_name or "instant" in self.model_name:
+            prices = self.tiers["groq_small"]
+        elif "pro" in self.model_name:
             prices = self.tiers["pro"]
+        else:
+            prices = self.tiers["flash"]
         return ((input_tokens / 1_000_000) * prices["input"]) + ((output_tokens / 1_000_000) * prices["output"])
 
-    def process_metrics(self, client, query, answer, context, usage_metadata, start_time, abstracts_list=None):
+    def process_metrics(self, client, query, answer, context, usage_metadata, start_time, abstracts_list=None, ground_truth=None):
         """EXACT implementation with NO truncation."""
-        # 1. Prepare "Correct Answer" (Everything)
-        ground_truth = "\n\n".join(abstracts_list) if abstracts_list else context
+        # 1. Prepare "Correct Answer"
+        # If ground_truth is provided (from benchmark), use it. Otherwise fallback to abstracts/context.
+        final_ground_truth = ground_truth or ("\n\n".join(abstracts_list) if abstracts_list else context)
         
         # 2. LLM-as-a-Judge (Your exact code, full context)
         prompt = JUDGE_PROMPT.format(
             q=query,
-            correct=ground_truth, # SEND EVERYTHING
+            correct=final_ground_truth, # SEND EVERYTHING
             answer=answer
         )
         
@@ -66,7 +74,7 @@ class MetricsService:
         try:
             bert_results = self.bertscore.compute(
                 predictions=[answer],
-                references=[ground_truth],
+                references=[final_ground_truth],
                 lang="en",
                 rescale_with_baseline=True
             )

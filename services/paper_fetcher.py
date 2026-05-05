@@ -125,12 +125,16 @@ class PaperFetcher:
                 pdf_candidates.append(loc["pdf_url"])
 
         # 2. Try each PDF candidate
+        logger.info(f"Found {len(pdf_candidates)} PDF candidates for {work_id}")
         for url in pdf_candidates:
             pdf_bytes = self.fetch_pdf_content(url)
             if pdf_bytes:
                 text = self.extract_text_from_bytes(pdf_bytes)
-                if text and len(text) > 200: # Ensure we got more than just a placeholder
+                if text and len(text) > 200: 
+                    logger.info(f"Successfully extracted {len(text)} chars from {url}")
                     return text
+                else:
+                    logger.warning(f"Extraction from {url} was too short or empty.")
 
         # 3. If PDF fails, try Semantic Scholar for a new PDF link
         ss_pdf_url = self.get_semantic_scholar_pdf(metadata.get("doi"))

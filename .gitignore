@@ -4,3 +4,6 @@ __pycache__
 .venv/
 .DS_Store
 metadata_index.json
+benchmark_results.json
+evaluation_set.json
+core/pipeline_2/qdrant_storage
