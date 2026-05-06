@@ -17,9 +17,20 @@ class PaperFetcher:
     def __init__(self):
         self.api_key = os.environ.get("OPENALEX_API_KEY")
         self.headers = {
-            "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.114 Safari/537.36",
-            "Accept": "application/pdf,text/html,application/xhtml+xml,application/xml;q=0.9,image/webp,*/*;q=0.8",
+            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+            "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.7",
+            "Accept-Language": "en-US,en;q=0.9",
+            "Accept-Encoding": "gzip, deflate, br",
+            "DNT": "1",
+            "Connection": "keep-alive",
+            "Upgrade-Insecure-Requests": "1",
+            "Sec-Fetch-Dest": "document",
+            "Sec-Fetch-Mode": "navigate",
+            "Sec-Fetch-Site": "none",
+            "Sec-Fetch-User": "?1"
         }
+        self.session = requests.Session()
+        self.session.headers.update(self.headers)
 
     def get_work_metadata(self, work_id):
         """Fetch metadata from OpenAlex."""
@@ -61,12 +72,20 @@ class PaperFetcher:
         return None
 
     def fetch_pdf_content(self, pdf_url):
-        """Fetch PDF content in memory."""
+        """Fetch PDF content with hardened redirect and session handling."""
         try:
             logger.info(f"Fetching PDF from {pdf_url}...")
-            # Use a session to handle potential cookies/redirects
-            session = requests.Session()
-            response = session.get(pdf_url, headers=self.headers, timeout=30, allow_redirects=True)
+            # For PMC and similar, we need to be careful with redirects
+            response = self.session.get(pdf_url, timeout=30, allow_redirects=True)
+            
+            # Handle the "Too many redirects" or meta-refresh redirects manually if needed
+            if response.status_code == 200 and 'application/pdf' in response.headers.get('Content-Type', ''):
+                return response.content
+            
+            # If it's HTML, we might have been redirected to a challenge page
+            if 'text/html' in response.headers.get('Content-Type', ''):
+                logger.warning(f"PDF URL {pdf_url} returned HTML instead of PDF. Possibly a bot challenge.")
+            
             response.raise_for_status()
             return response.content
         except Exception as e:
@@ -87,11 +106,16 @@ class PaperFetcher:
             return None
 
     def extract_from_html(self, url):
-        """Fallback: Extract content from HTML landing page using Trafilatura."""
+        """Extract content from HTML landing page by downloading first to handle cookies/redirects."""
         try:
             logger.info(f"Attempting HTML extraction from {url}...")
-            downloaded = trafilatura.fetch_url(url)
+            # Use our session to get the HTML
+            response = self.session.get(url, timeout=20)
+            response.raise_for_status()
+            
+            downloaded = response.text
             if downloaded:
+                # Pass the HTML content directly to trafilatura
                 result = trafilatura.extract(downloaded, include_comments=False, include_tables=True)
                 if result:
                     logger.info(f"Successfully extracted {len(result)} chars from HTML.")

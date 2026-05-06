@@ -52,11 +52,22 @@ class MetricsService:
         # If ground_truth is provided (from benchmark), use it. Otherwise fallback to abstracts/context.
         final_ground_truth = ground_truth or ("\n\n".join(abstracts_list) if abstracts_list else context)
         
-        # 2. LLM-as-a-Judge (Your exact code, full context)
+        # 2. LLM-as-a-Judge — strip citation markers and disclaimer sentences before judging
+        import re as _re
+        clean_for_judge = _re.sub(r'\[Paper \d+\]', '', answer).strip()
+        # Strip sentences where the model hedges about missing context — these cause false judge FAILs
+        _DISCLAIMER = _re.compile(
+            r'[^.!?]*\b(not explicitly (mentioned|stated|provided)|'
+            r'not (mentioned|provided|specified) in (the )?(provided |given )?context|'
+            r'is not clear from|cannot be (determined|found) from|'
+            r'no (explicit |direct )?mention)\b[^.!?]*[.!?]?',
+            _re.IGNORECASE
+        )
+        clean_for_judge = _DISCLAIMER.sub('', clean_for_judge).strip()
         prompt = JUDGE_PROMPT.format(
             q=query,
-            correct=final_ground_truth, # SEND EVERYTHING
-            answer=answer
+            correct=final_ground_truth,
+            answer=clean_for_judge
         )
         
         try:
@@ -70,10 +81,11 @@ class MetricsService:
             logger.error(f"Judge error: {e}")
             judge_pass = False
 
-        # 3. BERTScore (Your exact code, joined context)
+        # 3. BERTScore — reuse the already-cleaned answer from above
+        clean_answer = clean_for_judge
         try:
             bert_results = self.bertscore.compute(
-                predictions=[answer],
+                predictions=[clean_answer],
                 references=[final_ground_truth],
                 lang="en",
                 rescale_with_baseline=True

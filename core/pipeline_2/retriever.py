@@ -14,7 +14,7 @@ _DEFAULT_STORAGE_PATH = str(Path(__file__).parent / "qdrant_storage")
 COLLECTION = "papers"
 DENSE_MODEL = "BAAI/bge-large-en-v1.5"
 SPARSE_MODEL = "Qdrant/bm25"
-RERANKER_MODEL = "BAAI/bge-reranker-base"
+RERANKER_MODEL = "BAAI/bge-reranker-v2-m3"   # Upgraded from bge-reranker-base
 
 
 class HybridRetriever:
@@ -29,7 +29,7 @@ class HybridRetriever:
         self.sparse = SparseTextEmbedding(SPARSE_MODEL, providers=["CPUExecutionProvider"])
         
         logger.info("Loading reranker...")
-        self.reranker = CrossEncoder(RERANKER_MODEL)
+        self.reranker = CrossEncoder(RERANKER_MODEL, max_length=1024)
         
         self.client = QdrantClient(path=storage_path)
         logger.info("HybridRetriever ready.")
@@ -59,20 +59,18 @@ class HybridRetriever:
         return [{**pt.payload, "_score": pt.score} for pt in results.points]
 
     def rerank(self, query: str, candidates: list[dict], top_n: int = 10) -> list[dict]:
-        """Cross-encoder reranking over title + abstract snippet."""
+        """Pure semantic cross-encoder reranking over title + abstract.
+
+        No artificial boosts — ranking is based entirely on query-document
+        relevance as scored by the cross-encoder.
+        """
         if not candidates:
             return []
         pairs = [
             [query, f"{c.get('title', '')}\n{c.get('abstract', '')}"]
             for c in candidates
         ]
-        scores = self.reranker.predict(pairs)
-        
-        # Apply a small boost (5%) to papers that have a full-text URL available
-        final_scores = []
-        for score, cand in zip(scores, candidates):
-            boost = 1.05 if (cand.get("pdf_url") or cand.get("landing_page")) else 1.0
-            final_scores.append(score * boost)
+        scores = self.reranker.predict(pairs, batch_size=16)
 
-        ranked = sorted(zip(final_scores, candidates), key=lambda x: x[0], reverse=True)
+        ranked = sorted(zip(scores, candidates), key=lambda x: x[0], reverse=True)
         return [c for _, c in ranked[:top_n]]

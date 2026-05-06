@@ -108,6 +108,13 @@ def build_index(
         for i, (paper, dv, sv) in enumerate(zip(papers, dense_vecs, sparse_vecs)):
             abstract = _reconstruct_abstract(paper.get("abstract_inverted_index") or {})
             topics = [t.get("display_name", "") for t in (paper.get("topics") or [])]
+            keywords = [k.get("display_name", "") for k in (paper.get("keywords") or [])]
+
+            # Extract full-text access URLs from OpenAlex metadata
+            best_oa = paper.get("best_oa_location") or {}
+            pdf_url = best_oa.get("pdf_url")
+            landing_page_url = best_oa.get("landing_page_url")
+
             points.append(
                 models.PointStruct(
                     id=start + i,
@@ -121,11 +128,14 @@ def build_index(
                     payload={
                         "paper_id": paper.get("id"),
                         "title": paper.get("title", ""),
-                        "abstract": abstract[:600],
+                        "abstract": abstract,              # Full abstract — NO truncation
                         "year": paper.get("publication_year"),
                         "cited_by_count": paper.get("cited_by_count", 0),
-                        "topics": topics[:5],
+                        "topics": topics[:10],              # More topic coverage
+                        "keywords": keywords[:10],          # New: keyword metadata
                         "doi": paper.get("doi"),
+                        "pdf_url": pdf_url,                 # New: full-text access URL
+                        "landing_page_url": landing_page_url,  # New: landing page URL
                     },
                 )
             )
