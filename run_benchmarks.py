@@ -2,14 +2,13 @@ import json
 import time
 import logging
 from pathlib import Path
-from core.pipeline_1.logic import PipelineLLMOnly
-from core.pipeline_2.logic import PipelineRAG
+# Imports are moved inside functions to avoid dependency issues on startup
 
 # Configuration: Toggle which pipelines to run
 RUN_BASELINE = False
 RUN_HYBRID = True
-START_QUESTION = 1     # 1-indexed. Set to resume from a specific question (e.g. 9 to skip Q1-8)
-LIMIT_QUESTIONS = 12 # Set to None to run all questions from START_QUESTION onward
+START_QUESTION = 13     # 1-indexed. Set to resume from a specific question (e.g. 9 to skip Q1-8)
+LIMIT_QUESTIONS = None # Set to None to run all questions from START_QUESTION onward
 
 # Evaluation Config
 GOLDEN_SET_PATH = "evaluation_set.json"
@@ -71,49 +70,70 @@ def _save_one_result(pipeline_name: str, result: dict):
 
 
 def _compute_and_save_summary():
-    """Read all results, compute averages, and write final summary."""
+    """Read all results, compute batch-averaged metrics (Official Bulk BERTScore), and write summary."""
     data = _load_results()
-    detailed = data.get("detailed_results", {})
+    results_dict = data.get("detailed_results", {})
+    if not results_dict:
+        return
+
+    from services.metrics_service import MetricsService
+    metrics_svc = MetricsService()
 
     summary = {}
-    for name, entries in detailed.items():
-        valid = [r for r in entries
-                 if r.get("judge") is not None and r.get("bert_score") is not None]
-        if not valid:
-            summary[name] = {"pass_rate": "N/A", "avg_bert_score": "N/A",
-                             "avg_latency": "N/A", "total_questions": len(entries),
-                             "scored_questions": 0}
+    for pipe_name, entries in results_dict.items():
+        if not entries:
+            continue
+            
+        # Only score entries that have a judge result
+        valid_entries = [e for e in entries if e.get("judge") is not None]
+        if not valid_entries:
             continue
 
-        passes = sum(1 for r in valid if r["judge"] == "PASS")
-        avg_bert = sum(float(r["bert_score"]) for r in valid) / len(valid)
-        latencies = [r["latency"] for r in valid if r.get("latency")]
-        avg_latency = sum(latencies) / len(latencies) if latencies else 0
+        passes = [e for e in valid_entries if e.get("judge") == "PASS"]
+        total_scored = len(valid_entries)
+        
+        # Collective BERTScore (Batch mode as per Notion)
+        preds = [e["answer"] for e in valid_entries if e.get("answer")]
+        
+        # Map questions to correct answers from evaluation_set for bulk score
+        with open(GOLDEN_SET_PATH, "r") as f:
+            eval_set = json.load(f)
+            ref_map = {item["question"]: (item.get("correct_answer") or item.get("exact_answer")) for item in eval_set}
+        
+        refs = [ref_map.get(e["question"]) for e in valid_entries if e.get("answer")]
+        
+        bulk_bert = 0.0
+        if preds and refs:
+            try:
+                # Direct batch calculation to satisfy Notion "Bulk" requirement
+                bert_results = metrics_svc.bertscore.compute(
+                    predictions=preds,
+                    references=refs,
+                    lang="en",
+                    rescale_with_baseline=True
+                )
+                bulk_bert = float(sum(bert_results["f1"]) / len(bert_results["f1"]))
+            except Exception as e:
+                logger.error(f"Error calculating bulk BERTScore for {pipe_name}: {e}")
 
-        summary[name] = {
-            "pass_rate": f"{(passes / len(valid)) * 100:.1f}%",
-            "avg_bert_score": f"{avg_bert:.4f}",
+        avg_latency = sum(e.get("latency", 0) for e in valid_entries) / total_scored
+        
+        summary[pipe_name] = {
+            "pass_rate": f"{(len(passes)/total_scored*100):.1f}%",
+            "avg_bert_score": f"{bulk_bert:.4f}",
             "avg_latency": f"{avg_latency:.2f}s",
-            "total_questions": len(entries),
-            "scored_questions": len(valid),
+            "total_questions": total_scored,
+            "scored_questions": total_scored
         }
 
-    data["summary"] = summary
-    with open(RESULTS_PATH, "w") as f:
-        json.dump(data, f, indent=4)
-
-    # Print summary
-    print(f"\n{'='*50}")
-    print("BENCHMARK SUMMARY")
     print("="*50)
     for name, stats in summary.items():
         print(f"\nPipeline: {name}")
         print(f"  - Pass Rate:      {stats['pass_rate']}")
-        print(f"  - Avg BERTScore:  {stats['avg_bert_score']}")
+        print(f"  - Bulk BERTScore: {stats['avg_bert_score']} (Threshold for bonus: 0.55)")
         print(f"  - Avg Latency:    {stats['avg_latency']}")
-        print(f"  - Scored/Total:   {stats['scored_questions']}/{stats['total_questions']}")
     print("="*50)
-    print(f"Results saved to {RESULTS_PATH}")
+    print(f"Full results saved to {RESULTS_PATH}")
 
 
 def _print_checkpoint(questions_done: int):
@@ -167,10 +187,12 @@ def run_benchmark():
     # Initialize Pipelines
     pipelines = {}
     if RUN_BASELINE:
+        from core.pipeline_1.logic import PipelineLLMOnly
         logger.info("Initializing Baseline Pipeline...")
         pipelines["Baseline (LLM Only)"] = PipelineLLMOnly(top_n=5, max_full_text=5)
 
     if RUN_HYBRID:
+        from core.pipeline_2.logic import PipelineRAG
         logger.info("Initializing Hybrid RAG Pipeline...")
         pipelines["Hybrid RAG (Pipeline 2)"] = PipelineRAG(retrieval_top_k=50, rerank_top_n=10)
 

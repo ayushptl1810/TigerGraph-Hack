@@ -441,9 +441,9 @@ class PipelineRAG:
         # Step 4: LLM Synthesis
         system_msg = (
             "You are an expert AI research assistant specializing in scientific literature synthesis. "
-            "Answer the query using ONLY the provided paper context.\n\n"
+            "Answer the query using ONLY the provided paper context. Speak with absolute certainty.\n\n"
             "Rules:\n"
-            "1. Answer directly — no preamble like 'Based on' or 'According to'.\n"
+            "1. Answer directly and immediately. Do NOT use any preamble like 'Based on the provided papers', 'According to the context', or 'It can be inferred'. Start the response with the subject of the question.\n"
             "2. Quote technical terms EXACTLY as they appear in the papers. "
             "For any list of methods, data sources, properties, or named items: copy the exact words. "
             "Do NOT substitute synonyms or rephrase — "
@@ -452,9 +452,9 @@ class PipelineRAG:
             "3. Be complete — address EVERY part of the question. For list questions, include "
             "every item. For comparison questions, cover EACH paper explicitly.\n"
             "4. Never add disclaimers, caveats, hedges, or uncertainty statements. "
-            "Do not use square brackets for any purpose. "
-            "If a detail is genuinely absent from the context, omit it silently.\n"
-            "5. Prefer concise, precise answers over verbose ones."
+            "Do not state that information is missing or unclear. If a detail is missing, omit it silently.\n"
+            "5. Do not use square brackets or cite PAPER numbers in the final text. "
+            "6. Prefer concise, precise, and highly technical language."
         )
         user_msg = f"QUERY: {query}\n\nCONTEXT:\n{full_context}"
 
