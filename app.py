@@ -7,6 +7,7 @@ from pathlib import Path
 
 from core.pipeline_1.logic import PipelineLLMOnly
 from core.pipeline_2.logic import PipelineRAG
+from core.pipeline_3.logic import PipelineGraphRAG
 
 app = FastAPI(
     title="SEC Dataset API",
@@ -21,6 +22,7 @@ class QueryRequest(BaseModel):
 # Initialize Pipeline (Scaling up for full context)
 pipeline_baseline = PipelineLLMOnly(top_n=20, max_full_text=20)
 pipeline_rag = PipelineRAG(retrieval_top_k=50, rerank_top_n=10, max_full_text=3)
+pipeline_graph = PipelineGraphRAG(vector_top_k=50, rerank_top_n=10, max_full_text=3)
 
 @app.get("/")
 async def root():
@@ -49,4 +51,17 @@ async def query_rag(request: QueryRequest):
         raise HTTPException(status_code=400, detail="Query cannot be empty")
 
     result = pipeline_rag.run(request.query)
+    return result
+
+
+@app.post("/query/graph")
+async def query_graph(request: QueryRequest):
+    """
+    Pipeline 3: GraphRAG.
+    TigerGraph vector search + topic linking + citation expansion + Groq LLM synthesis.
+    """
+    if not request.query:
+        raise HTTPException(status_code=400, detail="Query cannot be empty")
+
+    result = pipeline_graph.run(request.query)
     return result

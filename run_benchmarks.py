@@ -6,9 +6,10 @@ from pathlib import Path
 
 # Configuration: Toggle which pipelines to run
 RUN_BASELINE = False
-RUN_HYBRID = True
-START_QUESTION = 13     # 1-indexed. Set to resume from a specific question (e.g. 9 to skip Q1-8)
-LIMIT_QUESTIONS = None # Set to None to run all questions from START_QUESTION onward
+RUN_HYBRID = False
+RUN_GRAPH = True
+START_QUESTION = 1     # 1-indexed. Set to resume from a specific question (e.g. 9 to skip Q1-8)
+LIMIT_QUESTIONS = 1 # Set to None to run all questions from START_QUESTION onward
 
 # Evaluation Config
 GOLDEN_SET_PATH = "evaluation_set.json"
@@ -195,6 +196,11 @@ def run_benchmark():
         from core.pipeline_2.logic import PipelineRAG
         logger.info("Initializing Hybrid RAG Pipeline...")
         pipelines["Hybrid RAG (Pipeline 2)"] = PipelineRAG(retrieval_top_k=50, rerank_top_n=10)
+
+    if RUN_GRAPH:
+        from core.pipeline_3.logic import PipelineGraphRAG
+        logger.info("Initializing GraphRAG Pipeline...")
+        pipelines["GraphRAG (Pipeline 3)"] = PipelineGraphRAG(vector_top_k=50, rerank_top_n=10)
 
     rate_limited = False
     questions_done = 0
