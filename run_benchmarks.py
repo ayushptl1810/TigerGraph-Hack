@@ -6,10 +6,10 @@ from pathlib import Path
 
 # Configuration: Toggle which pipelines to run
 RUN_BASELINE = False
-RUN_HYBRID = False
-RUN_GRAPH = True
-START_QUESTION = 1     # 1-indexed. Set to resume from a specific question (e.g. 9 to skip Q1-8)
-LIMIT_QUESTIONS = 1 # Set to None to run all questions from START_QUESTION onward
+RUN_HYBRID = True
+RUN_GRAPH = False
+START_QUESTION = 16     # 1-indexed. Set to resume from a specific question (e.g. 9 to skip Q1-8)
+LIMIT_QUESTIONS = None # Set to None to run all questions from START_QUESTION onward
 
 # Evaluation Config
 GOLDEN_SET_PATH = "evaluation_set.json"
@@ -200,7 +200,13 @@ def run_benchmark():
     if RUN_GRAPH:
         from core.pipeline_3.logic import PipelineGraphRAG
         logger.info("Initializing GraphRAG Pipeline...")
-        pipelines["GraphRAG (Pipeline 3)"] = PipelineGraphRAG(vector_top_k=50, rerank_top_n=10)
+        pipelines["GraphRAG (Pipeline 3)"] = PipelineGraphRAG(rerank_top_n=10)
+
+    logger.info("Warming up BERTScore model (avoids cold-start penalty on Q1)...")
+    from services.metrics_service import MetricsService as _MS
+    _ms_warmup = _MS()
+    _ms_warmup.bertscore.compute(predictions=["warmup"], references=["warmup"], lang="en", rescale_with_baseline=True)
+    logger.info("BERTScore ready.")
 
     rate_limited = False
     questions_done = 0

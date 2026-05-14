@@ -92,6 +92,7 @@ PyMuPDF==1.27.2.3
 pyparsing==3.3.2
 python-dateutil==2.9.0.post0
 python-dotenv==1.2.2
+pyTigerGraph==2.0.3
 pytz==2026.2
 PyYAML==6.0.3
 qdrant-client==1.17.1
@@ -126,6 +127,7 @@ tzlocal==5.3.1
 uritemplate==4.2.0
 urllib3==2.6.3
 uvicorn==0.46.0
+validators==0.35.0
 websockets==16.0
 wrapt==2.1.2
 xxhash==3.7.0

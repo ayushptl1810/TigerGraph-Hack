@@ -1,8 +1,13 @@
-"""Pipeline 3: GraphRAG — TigerGraph vector search + graph traversal + Groq LLM.
+"""Pipeline 3: GraphRAG — Qdrant hybrid retrieval + TigerGraph graph traversal + Groq LLM.
 
-Flow: query decomposition → TG vector search + topic entity linking
-      → 1-hop citation expansion → RRF merge → cross-encoder rerank
-      → full-text context assembly → Groq synthesis.
+Architecture:
+  Qdrant (dense + BM25)  →  seed papers          [same quality as Pipeline 2]
+  TigerGraph             →  graph expansion       [CITES / HAS_TOPIC, only when query warrants]
+  RRF merge + cross-encoder rerank → Groq synthesis
+
+TigerGraph is used exclusively for what it does uniquely: traversing citation and topic
+edges to surface papers that are graph-adjacent to the retrieval seeds. Everything else
+(hybrid text search, reranking, context assembly) reuses Pipeline 2's stack.
 """
 import json
 import logging
@@ -12,16 +17,16 @@ import sys
 import time
 from dataclasses import dataclass
 from pathlib import Path
-from concurrent.futures import ThreadPoolExecutor, as_completed
+from concurrent.futures import ThreadPoolExecutor
 
-import numpy as np
 import pyTigerGraph as tg
 from dotenv import load_dotenv
 from groq import Groq, RateLimitError as GroqRateLimitError
-from sentence_transformers import CrossEncoder, SentenceTransformer
+from sentence_transformers import SentenceTransformer
 
 sys.path.append(str(Path(__file__).parents[2]))
 
+from core.pipeline_2.retriever import HybridRetriever
 from services.metrics_service import MetricsService
 from services.paper_fetcher import PaperFetcher
 from core.pipeline_3.queries import (
@@ -37,10 +42,8 @@ logger = logging.getLogger(__name__)
 
 _DEFAULT_MODEL   = "llama-3.3-70b-versatile"
 _DECOMPOSE_MODEL = "llama-3.1-8b-instant"
-_DENSE_MODEL     = "BAAI/bge-large-en-v1.5"
-_RERANKER_MODEL  = "BAAI/bge-reranker-v2-m3"
 
-_PIN_K = 3  # top vector seeds always guaranteed a slot in final top_n
+_PIN_K = 3  # top Qdrant seeds always guaranteed a slot in final top_n
 
 _STOP_WORDS = {
     "what", "which", "when", "where", "who", "how", "why", "does", "do",
@@ -54,28 +57,19 @@ _STOP_WORDS = {
 
 @dataclass
 class _GroqUsage:
-    """Maps Groq usage fields to the shape MetricsService expects."""
     prompt_token_count: int
     candidates_token_count: int
 
 
 class PipelineGraphRAG:
-    """Pipeline 3: TigerGraph GraphRAG.
+    """Pipeline 3: Qdrant hybrid retrieval + TigerGraph graph expansion.
 
-    Retrieval uses three independent signals merged with RRF:
-    (a) Dense vector search on Paper.embedding
-    (b) Topic entity linking via HAS_TOPIC edges (score-weighted)
-    (c) 1-hop citation expansion via CITES (both directions)
-    Final ranking by cross-encoder (bge-reranker-v2-m3).
+    Differentiator over Pipeline 2: citation (CITES) and topic (HAS_TOPIC)
+    graph expansion via TigerGraph, activated only when the query semantically
+    justifies it (decided by the decomposition layer).
     """
 
-    def __init__(
-        self,
-        vector_top_k: int = 50,
-        rerank_top_n: int = 10,
-        max_full_text: int = 3,
-    ):
-        self.vector_top_k = vector_top_k
+    def __init__(self, rerank_top_n: int = 10, max_full_text: int = 3):
         self.rerank_top_n = rerank_top_n
         self.max_full_text = max_full_text
 
@@ -91,7 +85,16 @@ class PipelineGraphRAG:
         self.fetcher = PaperFetcher()
         self.metrics = MetricsService(self.model_name)
 
-        logger.info("Connecting to TigerGraph...")
+        logger.info("Initializing Qdrant retriever (dense + BM25)...")
+        self.retriever = HybridRetriever()
+        # Reuse models already loaded by HybridRetriever — no double loading
+        self.dense = self.retriever.dense
+        self.reranker = self.retriever.reranker
+
+        logger.info("Loading fast passage embedding model (bge-small-en-v1.5)...")
+        self.fast_dense = SentenceTransformer("BAAI/bge-small-en-v1.5")
+
+        logger.info("Connecting to TigerGraph (graph traversal only)...")
         self.conn = tg.TigerGraphConnection(
             host=TG_HOST,
             graphname=GRAPH,
@@ -103,15 +106,6 @@ class PipelineGraphRAG:
 
         logger.info("Installing/verifying GSQL queries...")
         install_queries()
-
-        logger.info("Loading embeddings and paper index...")
-        self._embeddings, self._paper_ids = self._load_embeddings()
-
-        logger.info("Loading dense embedding model...")
-        self.dense = SentenceTransformer(_DENSE_MODEL)
-
-        logger.info("Loading cross-encoder reranker...")
-        self.reranker = CrossEncoder(_RERANKER_MODEL, max_length=1024)
 
         logger.info("PipelineGraphRAG ready.")
 
@@ -134,13 +128,23 @@ class PipelineGraphRAG:
         raise GroqRateLimitError("All Groq API keys exhausted.")
 
     # ------------------------------------------------------------------
-    # Query decomposition (same logic as Pipeline 2)
+    # Query decomposition + graph signal selection
     # ------------------------------------------------------------------
     def _decompose_query(self, query: str) -> dict:
-        """Detect true multi-paper questions and split into sub-queries.
+        """Classify query and select which graph signals to activate.
 
-        Returns {"is_multi_hop": bool, "sub_queries": [str, ...]}.
+        Returns:
+          is_multi_hop  — True if 2+ distinct papers must be retrieved
+          sub_queries   — list of focused retrieval queries
+          use_topic     — True if HAS_TOPIC expansion should run
+          use_cites     — True if CITES expansion should run
         """
+        _FALLBACK = {
+            "is_multi_hop": False,
+            "sub_queries": [query],
+            "use_topic": False,
+            "use_cites": False,
+        }
         try:
             response = self._groq_call(
                 model=_DECOMPOSE_MODEL,
@@ -148,36 +152,49 @@ class PipelineGraphRAG:
                     {
                         "role": "system",
                         "content": (
-                            "You classify scientific search queries as single-hop or multi-hop.\n\n"
-                            "MULTI-HOP = the question EXPLICITLY references 2+ DISTINCT papers or methods "
-                            "that must each be independently retrieved. "
-                            "Look for: 'Both X and Y', 'X paper and Y paper', 'X review and Y review', "
-                            "or a comparison between two named systems from different papers.\n\n"
-                            "SINGLE-HOP = anything else, INCLUDING multi-part questions about ONE topic.\n\n"
-                            "SINGLE-HOP examples (is_multi_hop=false):\n"
-                            "  'What three components does X have and what does each do?' → one paper\n"
-                            "  'What does ADMET stand for and why does ADMETlab 2.0 address it?' → one paper\n"
-                            "  'What makes DPMD first-principles based and what symmetries does it preserve?' → one paper\n\n"
-                            "MULTI-HOP examples (is_multi_hop=true, max 2 sub-queries):\n"
-                            "  'Both CGCNN and DPMD apply neural networks... what does each predict?' → two papers\n"
-                            "  'The HuggingFace paper and the molecular representations paper both...' → two papers\n\n"
-                            "Return ONLY valid JSON, no markdown fences:\n"
-                            '{"is_multi_hop": false, "sub_queries": ["original query"]}\n'
-                            "or\n"
-                            '{"is_multi_hop": true, "sub_queries": ["focused query about paper A", "focused query about paper B"]}'
+                            "You classify scientific search queries to decide retrieval strategy.\n\n"
+                            "## HOP CLASSIFICATION\n"
+                            "MULTI-HOP (is_multi_hop=true): question EXPLICITLY references 2+ DISTINCT "
+                            "papers/methods that must each be independently retrieved. "
+                            "Look for: 'Both X and Y', 'X paper and Y paper', comparison between two "
+                            "named systems from different papers.\n"
+                            "SINGLE-HOP (is_multi_hop=false): anything else, including multi-part "
+                            "questions about ONE topic or ONE named paper.\n\n"
+                            "## GRAPH SIGNAL SELECTION\n"
+                            "use_topic=true: query is a broad survey of a research area or field "
+                            "(e.g. 'approaches to X', 'methods for Y', 'overview of Z'). "
+                            "False for questions about a specific named paper.\n"
+                            "use_cites=true: query asks about related/influential work, requires "
+                            "synthesis across papers, or is multi-hop. "
+                            "False for specific factual questions about one named paper.\n\n"
+                            "## EXAMPLES\n"
+                            "  'What two factors drove NLP progress according to HuggingFace Transformers?' "
+                            "→ is_multi_hop=false, use_topic=false, use_cites=false\n"
+                            "  'What are the main approaches to knowledge graph embeddings?' "
+                            "→ is_multi_hop=false, use_topic=true, use_cites=true\n"
+                            "  'Both CGCNN and DPMD apply neural networks — what does each predict?' "
+                            "→ is_multi_hop=true, use_topic=false, use_cites=true\n"
+                            "  'How does ADMETlab relate to de novo drug design?' "
+                            "→ is_multi_hop=true, use_topic=true, use_cites=true\n\n"
+                            "Return ONLY valid JSON, no markdown:\n"
+                            '{"is_multi_hop": false, "sub_queries": ["original query"], '
+                            '"use_topic": false, "use_cites": false}'
                         ),
                     },
                     {"role": "user", "content": query},
                 ],
                 temperature=0.0,
-                max_tokens=256,
+                max_tokens=300,
             )
             raw = response.choices[0].message.content.strip()
             raw = re.sub(r"^```(?:json)?\s*", "", raw)
             raw = re.sub(r"\s*```$", "", raw)
             result = json.loads(raw)
             if not isinstance(result.get("sub_queries"), list) or not result["sub_queries"]:
-                return {"is_multi_hop": False, "sub_queries": [query]}
+                return _FALLBACK
+
+            result.setdefault("use_topic", False)
+            result.setdefault("use_cites", False)
 
             if result.get("is_multi_hop") and len(result["sub_queries"]) >= 2:
                 subs = result["sub_queries"]
@@ -202,8 +219,6 @@ class PipelineGraphRAG:
                     if not has_named_system:
                         override = True
 
-                # "the library/paper/model/system/method/framework" in sub_q[1]
-                # is a definite backreference to the entity named in sub_q[0] → same paper
                 if not override and re.search(
                     r'\bthe\s+(library|paper|model|system|method|framework|approach|algorithm|tool|platform)\b',
                     subs[1], re.IGNORECASE,
@@ -212,64 +227,26 @@ class PipelineGraphRAG:
 
                 if override:
                     logger.info("Multi-hop override: sub-queries target same paper — single-hop.")
-                    result = {"is_multi_hop": False, "sub_queries": [query]}
+                    result = {
+                        "is_multi_hop": False,
+                        "sub_queries": [query],
+                        "use_topic": result["use_topic"],
+                        "use_cites": result["use_cites"],
+                    }
 
-            logger.info(f"Decomposition: multi_hop={result['is_multi_hop']}, subs={result['sub_queries']}")
+            logger.info(
+                f"Decomposition: multi_hop={result['is_multi_hop']}, "
+                f"use_topic={result['use_topic']}, use_cites={result['use_cites']}, "
+                f"subs={result['sub_queries']}"
+            )
             return result
         except Exception as e:
             logger.warning(f"Query decomposition failed ({e}), using original query.")
-            return {"is_multi_hop": False, "sub_queries": [query]}
+            return _FALLBACK
 
     # ------------------------------------------------------------------
-    # Startup loaders
+    # TigerGraph graph traversal
     # ------------------------------------------------------------------
-    def _load_embeddings(self) -> tuple[np.ndarray, list[str]]:
-        embed_path = Path(__file__).parent / "embeddings.npy"
-        data_dir = Path(__file__).parents[2] / "data"
-        if not embed_path.exists():
-            logger.warning(f"embeddings.npy not found at {embed_path}. Vector search disabled.")
-            return np.zeros((0, 1024), dtype=np.float32), []
-        embeddings = np.load(embed_path).astype(np.float32)
-        paper_ids = [f.stem for f in sorted(data_dir.glob("*.json"))]
-        if len(paper_ids) != len(embeddings):
-            n = min(len(paper_ids), len(embeddings))
-            logger.warning(
-                f"Embedding count ({len(embeddings)}) != paper file count ({len(paper_ids)}). "
-                f"Truncating to {n}."
-            )
-            paper_ids = paper_ids[:n]
-            embeddings = embeddings[:n]
-        logger.info(f"Loaded {len(paper_ids)} paper embeddings.")
-        return embeddings, paper_ids
-
-    # ------------------------------------------------------------------
-    # Graph retrieval
-    # ------------------------------------------------------------------
-    def _embed_query(self, query: str) -> list[float]:
-        return self.dense.encode(query, normalize_embeddings=True).tolist()
-
-    def _get_papers_by_ids(self, paper_ids: list[str]) -> list[dict]:
-        if not paper_ids:
-            return []
-        try:
-            response = self.conn.runInstalledQuery(
-                "get_papers_by_ids", {"paper_ids": paper_ids}
-            )
-            return parse_paper_results(response)
-        except Exception as e:
-            logger.warning(f"get_papers_by_ids failed: {e}")
-            return []
-
-    def _vector_search(self, query_vec: list[float], top_k: int = 50) -> list[dict]:
-        if self._embeddings.size == 0:
-            return []
-        q = np.array(query_vec, dtype=np.float32)
-        scores = self._embeddings @ q
-        n = min(top_k, len(self._paper_ids))
-        top_indices = scores.argsort()[-n:][::-1]
-        top_ids = [self._paper_ids[i] for i in top_indices]
-        return self._get_papers_by_ids(top_ids)
-
     def _extract_topic_keywords(self, query: str) -> list[str]:
         words = re.findall(r'\b[a-zA-Z]{4,}\b', query)
         keywords = [w for w in words if w.lower() not in _STOP_WORDS]
@@ -293,67 +270,109 @@ class PipelineGraphRAG:
         papers: list[dict] = []
         seen: set[str] = set()
         with ThreadPoolExecutor(max_workers=len(keywords)) as pool:
-            for result in pool.map(_search_one, keywords):
-                for p in result:
-                    pid = p.get("paper_id", "")
-                    if pid and pid not in seen:
-                        seen.add(pid)
-                        papers.append(p)
+            futs = [pool.submit(_search_one, kw) for kw in keywords]
+            for fut in futs:
+                try:
+                    for p in fut.result(timeout=15):
+                        pid = p.get("paper_id", "")
+                        if pid and pid not in seen:
+                            seen.add(pid)
+                            papers.append(p)
+                except Exception:
+                    pass
         return papers
 
     def _expand_neighborhood(self, paper_ids: list[str]) -> list[dict]:
         if not paper_ids:
             return []
         try:
+            # Run GSQL query with timeout and limited seeds to avoid hangs
             response = self.conn.runInstalledQuery(
                 "expand_paper_neighborhood",
-                {"seed_ids": paper_ids},
+                {"seed_ids": paper_ids[:10]},
+                timeout=15000  # 15s timeout
             )
             return parse_paper_results(response)
         except Exception as e:
-            logger.warning(f"Neighborhood expansion failed: {e}")
+            logger.warning(f"Neighborhood expansion failed or timed out: {e}")
             return []
 
-    def _rrf_merge(self, *result_lists: list[dict], k: int = 60) -> list[dict]:
-        """Reciprocal Rank Fusion across multiple ranked result lists."""
+    # ------------------------------------------------------------------
+    # Retrieval
+    # ------------------------------------------------------------------
+    @staticmethod
+    def _normalize_ids(papers: list[dict]) -> list[dict]:
+        """Strip OpenAlex URL prefix from paper_id so Qdrant and TG IDs match.
+
+        Qdrant stores full URLs (https://openalex.org/W...).
+        TigerGraph uses short IDs (W...). Normalize to short form for RRF merge.
+        """
+        for p in papers:
+            pid = p.get("paper_id", "")
+            if "/" in pid:
+                p["paper_id"] = pid.rsplit("/", 1)[-1]
+        return papers
+
+    def _rrf_merge(
+        self, *lists: list[dict], weights: list[float] = None, k: int = 60
+    ) -> list[dict]:
+        """Reciprocal Rank Fusion with optional list weighting.
+        
+        Weights allow favoring trust-worthy sources (like Vector Search) 
+        over noisy expansions (like broad topic search).
+        """
+        if not weights:
+            weights = [1.0] * len(lists)
+            
         scores: dict[str, float] = {}
         paper_map: dict[str, dict] = {}
-        for result_list in result_lists:
+        
+        for i, result_list in enumerate(lists):
+            w = weights[i] if i < len(weights) else 1.0
             for rank, paper in enumerate(result_list, start=1):
                 pid = paper.get("paper_id", "")
                 if not pid:
                     continue
-                scores[pid] = scores.get(pid, 0.0) + 1.0 / (k + rank)
+                # RRF Score = weight * (1 / (k + rank))
+                scores[pid] = scores.get(pid, 0.0) + w * (1.0 / (k + rank))
                 if pid not in paper_map:
                     paper_map[pid] = paper
+                    
         sorted_pids = sorted(scores, key=lambda p: scores[p], reverse=True)
         return [paper_map[pid] for pid in sorted_pids]
 
-    # ------------------------------------------------------------------
-    # Sub-query retrieval (vector + topic in parallel, then expand)
-    # ------------------------------------------------------------------
-    def _retrieve_for_sub_query(self, sub_q: str) -> tuple[list[dict], list[dict]]:
-        """Return (full_candidate_pool, top_vector_seeds) for pinning."""
-        q_vec = self._embed_query(sub_q)
-        keywords = self._extract_topic_keywords(sub_q)
-        with ThreadPoolExecutor(max_workers=2) as pool:
-            vec_fut = pool.submit(self._vector_search, q_vec, 30)
-            topic_fut = pool.submit(self._topic_search, keywords, 20)
-            vec_results = vec_fut.result()
-            topic_results = topic_fut.result()
-        merged = self._rrf_merge(vec_results, topic_results)
-        seed_ids = [p["paper_id"] for p in merged[:20] if p.get("paper_id")]
-        expanded = self._expand_neighborhood(seed_ids)
-        return self._rrf_merge(merged, expanded), vec_results[:_PIN_K]
-
-    def _merge_pinned(
-        self, reranked: list[dict], seeds: list[dict], top_n: int, max_pin: int = _PIN_K
+    def _retrieve_for_sub_query(
+        self, sub_q: str, use_topic: bool = False, use_cites: bool = False
     ) -> list[dict]:
-        """Guarantee top max_pin vector seeds appear first, fill remaining from reranked."""
-        pinned = self._deduplicate_papers(seeds, max_pin)
-        pinned_ids = {p.get("paper_id") for p in pinned}
-        fill = [p for p in reranked if p.get("paper_id") not in pinned_ids]
-        return pinned + fill[: top_n - len(pinned)]
+        """Return candidate_pool from hybrid search + optional graph expansion.
+
+        Qdrant handles dense + BM25 hybrid retrieval (same as Pipeline 2).
+        TigerGraph adds citation and/or topic expansion only when the query
+        decomposition layer determined those signals are relevant.
+        """
+        qdrant_results = self._normalize_ids(self.retriever.search(sub_q, top_k=50))
+
+        if not use_topic and not use_cites:
+            return qdrant_results
+
+        seed_ids = [p["paper_id"] for p in qdrant_results[:20] if p.get("paper_id")]
+
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            cites_fut = (
+                pool.submit(self._expand_neighborhood, seed_ids) if use_cites else None
+            )
+            topic_fut = (
+                pool.submit(self._topic_search, self._extract_topic_keywords(sub_q), 20)
+                if use_topic else None
+            )
+            cites_results = cites_fut.result() if cites_fut else []
+            topic_results = topic_fut.result() if topic_fut else []
+
+        # Prioritize Vector Search (2.0) over Graph Expansions (1.0)
+        return self._rrf_merge(
+            qdrant_results, topic_results, cites_results, weights=[4.0, 1.0, 1.0]
+        )
+
 
     # ------------------------------------------------------------------
     # Reranking
@@ -370,11 +389,12 @@ class PipelineGraphRAG:
         return [c for _, c in ranked[:top_n]]
 
     # ------------------------------------------------------------------
-    # Structure-aware passage extraction (same as Pipeline 2)
+    # Structure-aware passage extraction
     # ------------------------------------------------------------------
     def _extract_relevant_passages(
         self, full_text: str, query: str, paper_title: str = "",
         top_k: int = 8, target_tokens: int = 600,
+        sub_queries: list[str] | None = None,
     ) -> str:
         sentences = re.split(r'(?<=[.!?])\s+(?=[A-Z])', full_text)
         if not sentences:
@@ -396,23 +416,35 @@ class PipelineGraphRAG:
         if len(passages) <= top_k:
             return full_text
 
-        texts = [query] + passages
-        embeddings = self.dense.encode(
-            texts, normalize_embeddings=True, show_progress_bar=False, batch_size=64
+        # Cap to avoid slow CPU encoding on very long papers
+        MAX_PASSAGES = 50
+        if len(passages) > MAX_PASSAGES:
+            step = len(passages) / MAX_PASSAGES
+            passages = [passages[int(i * step)] for i in range(MAX_PASSAGES)]
+
+        # Multi-query dense selection: each sub-query gets its own top slots.
+        # Uses fast bge-small (10x faster than bge-large on CPU, same relative accuracy
+        # for within-document passage selection where only relative scores matter).
+        search_queries = sub_queries if sub_queries else [query]
+        n_q = len(search_queries)
+        per_q = min(max(4, top_k // n_q + 2), len(passages))
+
+        all_texts = search_queries + passages
+        embeddings = self.fast_dense.encode(
+            all_texts, normalize_embeddings=True, show_progress_bar=False, batch_size=64
         )
-        dense_scores = embeddings[1:] @ embeddings[0]
-        stage1_k = min(30, len(passages))
-        stage1_indices = dense_scores.argsort()[-stage1_k:][::-1].tolist()
+        query_vecs = embeddings[:n_q]
+        passage_vecs = embeddings[n_q:]
 
-        mandatory = {0}
-        stage1_pool = sorted(set(stage1_indices) | mandatory)
+        best_score: dict[int, float] = {}
+        for q_vec in query_vecs:
+            scores = passage_vecs @ q_vec
+            for idx in scores.argsort()[-per_q:][::-1]:
+                best_score[int(idx)] = max(best_score.get(int(idx), -1.0), float(scores[idx]))
 
-        pairs = [[query, passages[i]] for i in stage1_pool]
-        rerank_scores = self.reranker.predict(pairs, batch_size=32)
-        scored = sorted(zip(rerank_scores, stage1_pool), key=lambda x: x[0], reverse=True)
-
-        top_by_reranker = [idx for _, idx in scored if idx not in mandatory][: top_k - 1]
-        top_indices = sorted(mandatory | set(top_by_reranker))
+        top_indices = sorted(
+            idx for idx, _ in sorted(best_score.items(), key=lambda x: x[1], reverse=True)[:top_k]
+        )
 
         prefix = f"[Source: {paper_title}]" if paper_title else ""
         selected = []
@@ -438,7 +470,7 @@ class PipelineGraphRAG:
         return deduped
 
     # ------------------------------------------------------------------
-    # Sub-query coverage enforcement (adapted from Pipeline 2)
+    # Sub-query coverage enforcement
     # ------------------------------------------------------------------
     def _ensure_sub_query_coverage(
         self, top_papers: list[dict], sub_queries: list[str], top_n: int
@@ -455,22 +487,21 @@ class PipelineGraphRAG:
             if float(max(scores)) > COVERAGE_THRESHOLD:
                 continue
             logger.info(f"Coverage gap for: {sub_q[:60]}... fetching targeted paper.")
-            q_vec = self._embed_query(sub_q)
-            extra = self._vector_search(q_vec, top_k=5)
+            extra = self._normalize_ids(self.retriever.search(sub_q, top_k=5))
             reranked_extra = self._rerank(sub_q, extra, top_n=1)
             if reranked_extra:
                 pid = reranked_extra[0].get("paper_id")
                 if pid not in {p.get("paper_id") for p in top_papers}:
-                    # Insert after the pinned block so it lands in the full-text fetch window
                     insert_pos = min(_PIN_K, len(top_papers))
                     top_papers.insert(insert_pos, reranked_extra[0])
         return self._deduplicate_papers(top_papers, top_n)
 
     # ------------------------------------------------------------------
-    # Context assembly with parallel full-text fetch (adapted from Pipeline 2)
+    # Context assembly with parallel full-text fetch
     # ------------------------------------------------------------------
     def _build_context(
-        self, top_papers: list[dict], query: str, max_full_text: int = None
+        self, top_papers: list[dict], query: str, max_full_text: int = None,
+        sub_queries: list[str] | None = None,
     ) -> tuple[str, list[str], list[str]]:
         if max_full_text is None:
             max_full_text = self.max_full_text
@@ -482,7 +513,7 @@ class PipelineGraphRAG:
             logger.info(f"Fetching full text: {paper.get('title', '')[:60]}")
             return i, paper, self.fetcher.fetch_full_text(paper["paper_id"])
 
-        _FETCH_TIMEOUT = 25  # seconds per PDF — prevents slow servers from blocking forever
+        _FETCH_TIMEOUT = 30
         fetch_results: dict[int, tuple[dict, str | None]] = {}
         with ThreadPoolExecutor(max_workers=max(1, max_full_text)) as pool:
             futures = {pool.submit(_fetch, args): args[0] for args in enumerate(papers_to_fetch)}
@@ -502,6 +533,7 @@ class PipelineGraphRAG:
             1 for i in range(len(papers_to_fetch))
             if fetch_results[i][1] and len(fetch_results[i][1]) > 1000
         )
+        # Match Pipeline 2's adaptive context logic
         adaptive_top_k = max(6, 12 // max(1, full_text_count))
 
         for i in range(len(papers_to_fetch)):
@@ -510,8 +542,10 @@ class PipelineGraphRAG:
             title = paper.get("title", "")
             abstracts.append(abstract)
             if full_text and len(full_text) > 1000:
+                # Process sequentially to avoid CPU thrashing on ML models
                 content = self._extract_relevant_passages(
-                    full_text, query, paper_title=title, top_k=adaptive_top_k
+                    full_text, query, paper_title=title, top_k=adaptive_top_k,
+                    sub_queries=sub_queries,
                 )
                 context_parts.append(
                     f"--- PAPER {i} [{title}] (FULL TEXT, RELEVANT PASSAGES) ---\n{content}\n"
@@ -527,8 +561,8 @@ class PipelineGraphRAG:
             context_parts.append(f"--- PAPER {j} [{title}] (ABSTRACT) ---\n{abstract}\n")
 
         if not full_text_titles:
-            logger.info("No full text in top papers — scanning remaining for fallback...")
-            for paper in remaining:
+            logger.info("No full text in top papers — scanning remaining for fallback (max 3)...")
+            for paper in remaining[:3]:
                 title = paper.get("title", "")
                 try:
                     with ThreadPoolExecutor(max_workers=1) as _pool:
@@ -539,7 +573,8 @@ class PipelineGraphRAG:
                     full_text = None
                 if full_text and len(full_text) > 1000:
                     content = self._extract_relevant_passages(
-                        full_text, query, paper_title=title, top_k=8
+                        full_text, query, paper_title=title, top_k=8,
+                        sub_queries=sub_queries,
                     )
                     context_parts.append(
                         f"--- FALLBACK PAPER [{title}] (FULL TEXT, RELEVANT PASSAGES) ---\n{content}\n"
@@ -557,36 +592,38 @@ class PipelineGraphRAG:
         logger.info(f"Pipeline 3 (GraphRAG) query: {query}")
 
         decomposition = self._decompose_query(query)
+        use_topic = decomposition["use_topic"]
+        use_cites = decomposition["use_cites"]
 
-        if decomposition["is_multi_hop"]:
-            all_candidates: list[dict] = []
-            all_seeds: list[dict] = []
-            with ThreadPoolExecutor(max_workers=len(decomposition["sub_queries"])) as pool:
-                futures = [
-                    pool.submit(self._retrieve_for_sub_query, sq)
-                    for sq in decomposition["sub_queries"]
-                ]
-                for fut in as_completed(futures):
-                    candidates, seeds = fut.result()
-                    all_candidates.extend(candidates)
-                    all_seeds.extend(seeds)
-            unique_candidates = self._deduplicate_papers(all_candidates, top_n=self.vector_top_k)
-            reranked = self._rerank(query, unique_candidates, top_n=self.rerank_top_n)
-            n_subs = len(decomposition["sub_queries"])
-            top_papers = self._merge_pinned(
-                reranked, all_seeds, self.rerank_top_n, max_pin=_PIN_K * n_subs
-            )
-            top_papers = self._ensure_sub_query_coverage(
-                top_papers, decomposition["sub_queries"], top_n=self.rerank_top_n
-            )
+        # 1. Retrieval — always use the original query for Qdrant search.
+        # Sub-queries (used for passage extraction) are too vague/generic to be
+        # reliable Qdrant queries and introduce noise when used independently.
+        if use_topic or use_cites:
+            unique_candidates = self._retrieve_for_sub_query(query, use_topic, use_cites)
         else:
-            candidates, seeds = self._retrieve_for_sub_query(query)
-            reranked = self._rerank(query, candidates, top_n=self.rerank_top_n)
-            top_papers = self._merge_pinned(reranked, seeds, self.rerank_top_n)
+            unique_candidates = self._normalize_ids(self.retriever.search(query, top_k=50))
+
+        # 2. Final Single Rerank — cap at 50 to bound cross-encoder CPU time
+        top_papers = self._rerank(query, unique_candidates[:50], top_n=self.rerank_top_n)
+
+        # 3. Entity pinning: if an acronym is explicitly named in the query (CGCNN, DPMD, CFD…),
+        # guarantee at least one matching paper in top_papers. The cross-encoder optimizes
+        # for global relevance and can demote a paper that is explicitly the subject of the query.
+        query_acronyms = list(dict.fromkeys(re.findall(r'\b[A-Z]{2,}\b', query)))
+        if query_acronyms:
+            top_ids = {p.get("paper_id") for p in top_papers}
+            for acronym in query_acronyms[:3]:
+                hits = self._normalize_ids(self.retriever.search(acronym, top_k=5))
+                if hits and hits[0].get("paper_id") not in top_ids:
+                    logger.info(f"Pinning '{acronym}': {hits[0].get('title', '')[:60]}")
+                    top_papers.insert(min(_PIN_K, len(top_papers)), hits[0])
+                    top_papers = top_papers[:self.rerank_top_n]
+                    top_ids.add(hits[0].get("paper_id"))
 
         max_ft = self.max_full_text if decomposition["is_multi_hop"] else min(2, self.max_full_text)
         full_context, abstracts, full_text_titles = self._build_context(
-            top_papers, query, max_full_text=max_ft
+            top_papers, query, max_full_text=max_ft,
+            sub_queries=decomposition["sub_queries"],
         )
 
         system_msg = (

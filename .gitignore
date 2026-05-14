@@ -5,7 +5,6 @@ __pycache__
 .DS_Store
 metadata_index.json
 benchmark_results.json
-evaluation_set.json
 core/pipeline_2/qdrant_storage
 core/pipeline_3/embeddings.npy
 core/pipeline_3/checkpoint.json
