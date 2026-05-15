@@ -1,11 +1,2 @@
-.env
-data/
-__pycache__
-.venv/
+.gitignore
 .DS_Store
-metadata_index.json
-benchmark_results.json
-core/pipeline_2/qdrant_storage
-core/pipeline_3/embeddings.npy
-core/pipeline_3/checkpoint.json
-core/pipeline_3/embed_partials/
