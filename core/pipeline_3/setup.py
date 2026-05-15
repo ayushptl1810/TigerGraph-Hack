@@ -45,21 +45,44 @@ _EMBED_PARTIAL = _PIPELINE_DIR / "embed_partials"
 _CHECKPOINT    = _PIPELINE_DIR / "checkpoint.json"
 
 
-# ── TigerGraph connection ──────────────────────────────────────────────────────
-def _get_conn() -> tg.TigerGraphConnection:
-    conn = tg.TigerGraphConnection(
-        host=TG_HOST,
-        graphname=GRAPH,
-        username=TG_USER,
-        password=TG_PASS,
-        restppPort=TG_PORT,
-        gsPort=TG_PORT,
-    )
+# ── REST client (bypasses pyTigerGraph auth issues on TG Cloud) ────────────────
+class _TGClient:
+    def __init__(self, token: str):
+        self._url  = f"{TG_HOST}:{TG_PORT}/restpp/graph/{GRAPH}"
+        self._session = requests.Session()
+        self._session.headers["Authorization"] = f"Bearer {token}"
+
+    def upsertVertices(self, vtype: str, vertices: list) -> None:
+        body = {"vertices": {vtype: {
+            v_id: {k: {"value": v} for k, v in attrs.items()}
+            for v_id, attrs in vertices
+        }}}
+        resp = self._session.post(self._url, json=body, timeout=120)
+        resp.raise_for_status()
+
+    def upsertEdges(self, src_type: str, edge_type: str, _tgt_type: str, edges: list) -> None:
+        src_map: dict = {}
+        for src_id, tgt_id, attrs in edges:
+            src_map.setdefault(src_id, {}).setdefault(edge_type, {})[tgt_id] = {
+                k: {"value": v} for k, v in attrs.items()
+            }
+        body = {"edges": {src_type: src_map}}
+        resp = self._session.post(self._url, json=body, timeout=120)
+        resp.raise_for_status()
+
+
+def _get_conn():
     if TG_SECRET:
-        conn.getToken(TG_SECRET)
-    elif TG_HOST != "http://localhost":
-        conn.apiToken = conn.getToken(conn.createSecret())[0]
-    return conn
+        tg_conn = tg.TigerGraphConnection(
+            host=TG_HOST, graphname=GRAPH, gsqlSecret=TG_SECRET,
+            restppPort=str(TG_PORT), gsPort=str(TG_PORT),
+        )
+        token = tg_conn.getToken(TG_SECRET)[0]
+        return _TGClient(token)
+    return tg.TigerGraphConnection(
+        host=TG_HOST, graphname=GRAPH, username=TG_USER, password=TG_PASS,
+        restppPort=str(TG_PORT), gsPort=str(TG_PORT),
+    )
 
 
 # ── Checkpoint helpers ─────────────────────────────────────────────────────────

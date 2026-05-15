@@ -69,7 +69,7 @@ class PipelineGraphRAG:
     justifies it (decided by the decomposition layer).
     """
 
-    def __init__(self, rerank_top_n: int = 10, max_full_text: int = 3):
+    def __init__(self, rerank_top_n: int = 10, max_full_text: int = 3, retriever=None):
         self.rerank_top_n = rerank_top_n
         self.max_full_text = max_full_text
 
@@ -86,8 +86,7 @@ class PipelineGraphRAG:
         self.metrics = MetricsService(self.model_name)
 
         logger.info("Initializing Qdrant retriever (dense + BM25)...")
-        self.retriever = HybridRetriever()
-        # Reuse models already loaded by HybridRetriever — no double loading
+        self.retriever = retriever if retriever is not None else HybridRetriever()
         self.dense = self.retriever.dense
         self.reranker = self.retriever.reranker
 
@@ -96,21 +95,31 @@ class PipelineGraphRAG:
 
         logger.info("Connecting to TigerGraph (graph traversal only)...")
         _tg_secret = os.environ.get("TG_SECRET", "")
-        self.conn = tg.TigerGraphConnection(
-            host=TG_HOST,
-            graphname=GRAPH,
-            username=TG_USER,
-            password=TG_PASS,
-            restppPort=TG_PORT,
-            gsPort=TG_PORT,
-        )
         if _tg_secret:
-            self.conn.getToken(_tg_secret)
-        elif TG_HOST != "http://localhost":
-            self.conn.apiToken = self.conn.getToken(self.conn.createSecret())[0]
+            self.conn = tg.TigerGraphConnection(
+                host=TG_HOST,
+                graphname=GRAPH,
+                gsqlSecret=_tg_secret,
+                restppPort=str(TG_PORT),
+                gsPort=str(TG_PORT),
+            )
+            self.conn._token = self.conn.getToken(_tg_secret)[0]
+            self.conn._session.headers["Authorization"] = f"Bearer {self.conn._token}"
+        else:
+            self.conn = tg.TigerGraphConnection(
+                host=TG_HOST,
+                graphname=GRAPH,
+                username=TG_USER,
+                password=TG_PASS,
+                restppPort=str(TG_PORT),
+                gsPort=str(TG_PORT),
+            )
 
         logger.info("Installing/verifying GSQL queries...")
-        install_queries()
+        try:
+            install_queries()
+        except Exception as e:
+            logger.warning(f"install_queries failed (non-fatal): {e}")
 
         logger.info("PipelineGraphRAG ready.")
 
