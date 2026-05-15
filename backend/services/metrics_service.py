@@ -35,18 +35,33 @@ class MetricsService:
             "groq_small": {"input": 0.05, "output": 0.08},
         }
 
-    def calculate_cost(self, input_tokens, output_tokens):
-        if "70b" in self.model_name or "versatile" in self.model_name:
+    def warmup(self):
+        """Proactively load BERTScore and check Judge connectivity"""
+        logger.info("PRE-LOADING METRICS MODELS (BERTScore)...")
+        try:
+            # Dummy compute to force model download/load into memory/MPS
+            self.bertscore.compute(
+                predictions=["warmup"],
+                references=["warmup"],
+                lang="en"
+            )
+            logger.info("METRICS MODELS LOADED SUCCESSFULLY.")
+        except Exception as e:
+            logger.warning(f"Metrics warmup failed: {e}")
+
+    def calculate_cost(self, input_tokens, output_tokens, model_override=None):
+        m_name = (model_override or self.model_name).lower()
+        if "70b" in m_name or "versatile" in m_name:
             prices = self.tiers["groq_large"]
-        elif "8b" in self.model_name or "instant" in self.model_name:
+        elif "8b" in m_name or "instant" in m_name:
             prices = self.tiers["groq_small"]
-        elif "pro" in self.model_name:
+        elif "pro" in m_name:
             prices = self.tiers["pro"]
         else:
             prices = self.tiers["flash"]
         return ((input_tokens / 1_000_000) * prices["input"]) + ((output_tokens / 1_000_000) * prices["output"])
 
-    def process_metrics(self, client, query, answer, context, usage_metadata, start_time, abstracts_list=None, ground_truth=None):
+    def process_metrics(self, client, query, answer, context, usage_metadata, start_time, abstracts_list=None, ground_truth=None, model_name=None):
         """EXACT implementation with NO truncation."""
         # 1. Prepare "Correct Answer"
         # If ground_truth is provided (from benchmark), use it. Otherwise fallback to abstracts/context.
@@ -103,7 +118,7 @@ class MetricsService:
         return {
             "tokens": {"input": input_tokens, "output": output_tokens, "total": input_tokens + output_tokens},
             "latency_seconds": round(end_time - start_time, 2),
-            "cost_usd": f"{self.calculate_cost(input_tokens, output_tokens):.6f}",
+            "cost_usd": float(self.calculate_cost(input_tokens, output_tokens, model_override=model_name)),
             "accuracy": {
                 "llm_judge": "PASS" if judge_pass else "FAIL",
                 "bert_score": f1_score

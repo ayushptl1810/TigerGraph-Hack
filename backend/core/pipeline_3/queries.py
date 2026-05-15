@@ -94,7 +94,7 @@ def install_queries() -> None:
     """Create and compile all GSQL queries into PaperGraph. Skips already-installed queries."""
     for name, gsql in ALL_QUERIES.items():
         if _query_is_installed(name):
-            logger.info(f"  {name}: already installed, skipping.")
+            logger.debug(f"  {name}: already installed, skipping.")
             continue
         logger.info(f"Installing GSQL query: {name}")
         result = _gsql(f"USE GRAPH {GRAPH}\n{gsql}\nINSTALL QUERY {name}")
