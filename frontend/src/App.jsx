@@ -23,7 +23,11 @@ import {
   Sparkles,
   History,
   Trash2,
-  Inbox
+  Inbox,
+  BrainCircuit,
+  Workflow,
+  Box,
+  BarChart
 } from "lucide-react";
 import BackgroundGraph from "./BackgroundGraph";
 
@@ -420,7 +424,6 @@ export default function App() {
                 const finalMetrics = event.data;
                 setPipelineResult(prev => ({ ...prev, status: "done", metrics: finalMetrics }));
                 
-                // TRIGGER SAVE IMMEDIATELY WHEN METRICS ARRIVE
                 const newEntry = {
                   timestamp: new Date().toISOString(),
                   pipeline: selectedPipe.name,
@@ -428,7 +431,6 @@ export default function App() {
                   metrics: finalMetrics
                 };
                 setHistory(prev => {
-                  // Avoid duplicate saves for the same run
                   if (prev.length > 0 && prev[0].timestamp === newEntry.timestamp) return prev;
                   return [newEntry, ...prev].slice(0, 10);
                 });
@@ -456,17 +458,12 @@ export default function App() {
       <BackgroundGraph />
 
       <div className="max-w-7xl mx-auto space-y-16 relative z-10">
-        {/* Header */}
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-10">
+        {/* Header - BRANDED AS GYAN CORTEX */}
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-10">
           <div className="space-y-6">
-            <div className="flex items-center gap-4">
-              <div className="p-3 bg-violet-600 rounded-2xl shadow-xl border border-violet-400/30">
-                <Activity size={24} className="text-white" />
-              </div>
-              <div className="flex flex-col">
-                <span className="text-violet-400 text-[11px] font-black uppercase tracking-[0.4em]">System.Diagnostics.Live</span>
-                <h1 className="text-5xl font-black tracking-tighter text-white mt-1">Research GraphRAG</h1>
-              </div>
+            <div className="flex flex-col">
+              <h1 className="text-6xl font-black tracking-tighter text-white leading-none uppercase italic">GyanCortex</h1>
+              <p className="text-violet-400/60 text-[10px] font-black uppercase tracking-[0.5em] mt-2 ml-1">Scientific AI Research Engine</p>
             </div>
             <div className="flex flex-wrap gap-3">
                {PIPELINES.map((p) => (
@@ -574,36 +571,148 @@ export default function App() {
         {/* History Ledger Table */}
         <BenchmarkHistory history={history} onClear={clearHistory} />
 
-        {/* Aggregates */}
-        <div className="pt-10 pb-20">
+        {/* Head-to-Head Architecture Comparison */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-10">
+           <div className="glass-card rounded-[2.5rem] p-10 border-white/5 bg-black/40 space-y-8 relative overflow-hidden group">
+              <div className="absolute top-0 right-0 p-8 opacity-10 group-hover:opacity-20 transition-opacity">
+                 <Workflow size={120} />
+              </div>
+              <div className="flex flex-col gap-2">
+                 <span className="text-[10px] font-black text-amber-400 uppercase tracking-[0.4em]">Architecture A</span>
+                 <h3 className="text-2xl font-black text-white italic">Hybrid RAG</h3>
+              </div>
+              <div className="grid grid-cols-2 gap-8">
+                 <div className="space-y-1">
+                    <p className="text-[9px] font-black text-zinc-500 uppercase tracking-widest">Avg Latency</p>
+                    <p className="text-3xl font-black text-white">229.2s</p>
+                 </div>
+                 <div className="space-y-1">
+                    <p className="text-[9px] font-black text-zinc-500 uppercase tracking-widest">Avg BERTScore</p>
+                    <p className="text-3xl font-black text-white">0.5511</p>
+                 </div>
+                 <div className="space-y-1">
+                    <p className="text-[9px] font-black text-zinc-500 uppercase tracking-widest">Avg Cost</p>
+                    <p className="text-3xl font-black text-white">$0.0031</p>
+                 </div>
+                 <div className="space-y-1">
+                    <p className="text-[9px] font-black text-zinc-500 uppercase tracking-widest">Search Mode</p>
+                    <p className="text-lg font-black text-zinc-400 uppercase">Vector+Rerank</p>
+                 </div>
+              </div>
+           </div>
+
+           <div className="glass-card rounded-[2.5rem] p-10 border-violet-500/30 bg-violet-600/[0.05] space-y-8 relative overflow-hidden group shadow-[0_0_50px_rgba(139,92,246,0.1)]">
+              <div className="absolute top-0 right-0 p-8 opacity-10 text-violet-400 group-hover:opacity-30 transition-opacity">
+                 <Database size={120} />
+              </div>
+              <div className="flex flex-col gap-2">
+                 <div className="flex items-center gap-3">
+                    <span className="text-[10px] font-black text-violet-400 uppercase tracking-[0.4em]">Architecture B</span>
+                    <div className="px-2 py-0.5 rounded-full bg-violet-400 text-black text-[8px] font-black uppercase">Champion</div>
+                 </div>
+                 <h3 className="text-2xl font-black text-white italic">TigerGraph RAG</h3>
+              </div>
+              <div className="grid grid-cols-2 gap-8">
+                 <div className="space-y-1">
+                    <p className="text-[9px] font-black text-violet-400/50 uppercase tracking-widest">Avg Latency</p>
+                    <p className="text-3xl font-black text-white">60.9s</p>
+                    <p className="text-[9px] font-black text-emerald-400 uppercase tracking-tighter">3.8x Speed Increase</p>
+                 </div>
+                 <div className="space-y-1">
+                    <p className="text-[9px] font-black text-violet-400/50 uppercase tracking-widest">Avg BERTScore</p>
+                    <p className="text-3xl font-black text-white">0.5576</p>
+                    <p className="text-[9px] font-black text-emerald-400 uppercase tracking-tighter">Higher Precision</p>
+                 </div>
+                 <div className="space-y-1">
+                    <p className="text-[9px] font-black text-violet-400/50 uppercase tracking-widest">Avg Cost</p>
+                    <p className="text-3xl font-black text-white">$0.0029</p>
+                    <p className="text-[9px] font-black text-emerald-400 uppercase tracking-tighter">6.3% Cost Saving</p>
+                 </div>
+                 <div className="space-y-1">
+                    <p className="text-[9px] font-black text-violet-400/50 uppercase tracking-widest">Search Mode</p>
+                    <p className="text-lg font-black text-violet-300 uppercase">Knowledge Graph</p>
+                 </div>
+              </div>
+           </div>
+        </div>
+
+        {/* Neural Benchmarks */}
+        <div className="pt-10">
           <div className="glass-card rounded-[3rem] p-14 space-y-14 border-white/5 bg-gradient-to-br from-violet-600/[0.04] to-black/40 shadow-2xl">
              <div className="flex flex-col md:flex-row md:items-center justify-between gap-8">
                 <div className="space-y-3">
                   <div className="flex items-center gap-3">
                     <BarChart3 size={22} className="text-violet-400" />
-                    <h2 className="text-3xl font-black tracking-tight text-white">Neural Benchmarks</h2>
+                    <h2 className="text-3xl font-black tracking-tight text-white uppercase italic">Comparative Benchmarks</h2>
                   </div>
-                  <p className="text-zinc-500 text-[10px] font-black uppercase tracking-[0.4em]">Aggregated Metrics</p>
+                  <p className="text-zinc-500 text-[10px] font-black uppercase tracking-[0.4em]">TigerGraph RAG vs Hybrid Architecture</p>
                 </div>
                 <div className="px-5 py-2.5 rounded-2xl bg-white/5 border border-white/10 text-[10px] font-black text-emerald-400 uppercase tracking-widest shadow-lg flex items-center gap-2">
-                   <Sparkles size={14} /> ELITE RANKED
+                   <Sparkles size={14} /> TIGERGRAPH DOMINANCE
                 </div>
              </div>
              <div className="grid grid-cols-1 md:grid-cols-3 gap-16 text-center">
                 <div className="space-y-4 group">
                    <p className="text-6xl font-black text-white group-hover:scale-110 transition-transform duration-500 tabular-nums">3.8x</p>
-                   <p className="text-[11px] font-black text-zinc-500 uppercase tracking-[0.3em]">INFERENCE SPEED</p>
+                   <p className="text-[11px] font-black text-zinc-500 uppercase tracking-[0.3em]">RETRIEVAL SPEEDUP</p>
                 </div>
                 <div className="space-y-4 group">
                    <p className="text-6xl font-black text-white group-hover:scale-110 transition-transform duration-700 tabular-nums">93.7%</p>
-                   <p className="text-[11px] font-black text-zinc-500 uppercase tracking-[0.3em]">BENCHMARK PASS</p>
+                   <p className="text-[11px] font-black text-zinc-500 uppercase tracking-[0.3em]">BENCHMARK PASS RATE</p>
                 </div>
                 <div className="space-y-4 group">
-                   <p className="text-6xl font-black text-white group-hover:scale-110 transition-transform duration-700 tabular-nums">~10ms</p>
-                   <p className="text-[11px] font-black text-zinc-500 uppercase tracking-[0.3em]">GRAPH LATENCY</p>
+                   <p className="text-6xl font-black text-white group-hover:scale-110 transition-transform duration-700 tabular-nums">-96.6%</p>
+                   <p className="text-[11px] font-black text-zinc-500 uppercase tracking-[0.3em]">TOKEN CONTEXT REDUCTION</p>
                 </div>
              </div>
           </div>
+        </div>
+
+        {/* TOKEN ARCHITECTURE - BASED ON README */}
+        <div className="pb-24 pt-10">
+           <div className="grid grid-cols-1 lg:grid-cols-3 gap-10">
+              <div className="glass-card p-10 rounded-[2rem] border-white/5 bg-black/40 space-y-6">
+                 <div className="flex items-center gap-4 text-zinc-400 mb-2">
+                    <Box size={24} />
+                    <h4 className="text-[10px] font-black uppercase tracking-[0.3em]">Tier 1 — Raw Corpus</h4>
+                 </div>
+                 <p className="text-4xl font-black text-white">107.0M</p>
+                 <p className="text-[10px] font-bold text-zinc-600 uppercase tracking-widest">Total Estimated Tokens</p>
+                 <div className="h-1 w-full bg-white/5 rounded-full overflow-hidden">
+                    <div className="h-full w-full bg-zinc-600" />
+                 </div>
+                 <p className="text-[9px] text-zinc-500 leading-relaxed font-bold">14,247 papers sourced from OpenAlex (428.1 MB raw JSON data on disk).</p>
+              </div>
+
+              <div className="glass-card p-10 rounded-[2rem] border-white/5 bg-black/40 space-y-6">
+                 <div className="flex items-center gap-4 text-amber-400/70 mb-2">
+                    <Workflow size={24} />
+                    <h4 className="text-[10px] font-black uppercase tracking-[0.3em]">Tier 2 — Optimized</h4>
+                 </div>
+                 <p className="text-4xl font-black text-white">12.3M</p>
+                 <p className="text-[10px] font-bold text-zinc-600 uppercase tracking-widest">Pipeline Metadata Tier</p>
+                 <div className="h-1 w-full bg-white/5 rounded-full overflow-hidden">
+                    <div className="h-full w-[11.5%] bg-amber-500" />
+                 </div>
+                 <p className="text-[9px] text-zinc-500 leading-relaxed font-bold">Reduction of -88.4% by stripping non-relevant metadata fields from raw records.</p>
+              </div>
+
+              <div className="glass-card p-10 rounded-[2rem] border-violet-500/20 bg-violet-600/[0.03] space-y-6 relative overflow-hidden">
+                 <div className="absolute top-0 right-0 p-4">
+                    <Sparkles size={16} className="text-violet-400 opacity-50" />
+                 </div>
+                 <div className="flex items-center gap-4 text-violet-400 mb-2">
+                    <Zap size={24} />
+                    <h4 className="text-[10px] font-black uppercase tracking-[0.3em]">Tier 3 — Neural Context</h4>
+                 </div>
+                 <p className="text-4xl font-black text-white">3.6M</p>
+                 <p className="text-[10px] font-bold text-zinc-600 uppercase tracking-widest">LLM Injection Load</p>
+                 <div className="h-1 w-full bg-white/5 rounded-full overflow-hidden">
+                    <div className="h-full w-[3.4%] bg-violet-500" />
+                 </div>
+                 <p className="text-[9px] text-zinc-500 leading-relaxed font-bold">Total reduction of -96.6%. The final semantic context fed into the GYAN-Cortex.</p>
+              </div>
+           </div>
         </div>
       </div>
     </div>
