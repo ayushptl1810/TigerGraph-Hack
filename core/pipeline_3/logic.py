@@ -95,6 +95,7 @@ class PipelineGraphRAG:
         self.fast_dense = SentenceTransformer("BAAI/bge-small-en-v1.5")
 
         logger.info("Connecting to TigerGraph (graph traversal only)...")
+        _tg_secret = os.environ.get("TG_SECRET", "")
         self.conn = tg.TigerGraphConnection(
             host=TG_HOST,
             graphname=GRAPH,
@@ -103,6 +104,10 @@ class PipelineGraphRAG:
             restppPort=TG_PORT,
             gsPort=TG_PORT,
         )
+        if _tg_secret:
+            self.conn.getToken(_tg_secret)
+        elif TG_HOST != "http://localhost":
+            self.conn.apiToken = self.conn.getToken(self.conn.createSecret())[0]
 
         logger.info("Installing/verifying GSQL queries...")
         install_queries()

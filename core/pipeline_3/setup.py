@@ -10,6 +10,7 @@ Safe to re-run after interruption — resumes from last completed checkpoint.
 """
 import json
 import logging
+import os
 import requests
 from pathlib import Path
 from typing import Optional
@@ -25,10 +26,11 @@ logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(mess
 logger = logging.getLogger(__name__)
 
 # ── Config ─────────────────────────────────────────────────────────────────────
-TG_HOST      = "http://localhost"
-TG_PORT      = 14240
-TG_USER      = "tigergraph"
-TG_PASS      = "tigergraph"
+TG_HOST      = os.environ.get("TG_HOST", "http://localhost")
+TG_PORT      = int(os.environ.get("TG_PORT", "14240"))
+TG_USER      = os.environ.get("TG_USER", "tigergraph")
+TG_PASS      = os.environ.get("TG_PASS", "tigergraph")
+TG_SECRET    = os.environ.get("TG_SECRET", "")
 GRAPH        = "PaperGraph"
 EMBED_MODEL  = "BAAI/bge-large-en-v1.5"
 EMBED_DIM    = 1024
@@ -45,7 +47,7 @@ _CHECKPOINT    = _PIPELINE_DIR / "checkpoint.json"
 
 # ── TigerGraph connection ──────────────────────────────────────────────────────
 def _get_conn() -> tg.TigerGraphConnection:
-    return tg.TigerGraphConnection(
+    conn = tg.TigerGraphConnection(
         host=TG_HOST,
         graphname=GRAPH,
         username=TG_USER,
@@ -53,6 +55,11 @@ def _get_conn() -> tg.TigerGraphConnection:
         restppPort=TG_PORT,
         gsPort=TG_PORT,
     )
+    if TG_SECRET:
+        conn.getToken(TG_SECRET)
+    elif TG_HOST != "http://localhost":
+        conn.apiToken = conn.getToken(conn.createSecret())[0]
+    return conn
 
 
 # ── Checkpoint helpers ─────────────────────────────────────────────────────────

@@ -9,10 +9,12 @@ sys.path.append(str(Path(__file__).parents[2]))
 
 logger = logging.getLogger(__name__)
 
-TG_HOST = "http://localhost"
-TG_PORT = 14240
-TG_USER = "tigergraph"
-TG_PASS = "tigergraph"
+import os
+
+TG_HOST = os.environ.get("TG_HOST", "http://localhost")
+TG_PORT = int(os.environ.get("TG_PORT", "14240"))
+TG_USER = os.environ.get("TG_USER", "tigergraph")
+TG_PASS = os.environ.get("TG_PASS", "tigergraph")
 GRAPH   = "PaperGraph"
 
 # Q1: Fetch Paper vertices by ID set — used for post-search attribute lookup
