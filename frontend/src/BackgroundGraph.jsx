@@ -34,7 +34,10 @@ export default function BackgroundGraph() {
     window.addEventListener('resize', handler);
     
     if (fgRef.current) {
-      fgRef.current.d3Force('charge').strength(-300);
+      // Gentle repulsion to maintain structure
+      fgRef.current.d3Force('charge').strength(-400);
+      // Keep it centered but loose
+      fgRef.current.d3Force('center').strength(0.05);
     }
 
     return () => window.removeEventListener('resize', handler);
@@ -47,7 +50,7 @@ export default function BackgroundGraph() {
         inset: 0,
         zIndex: -1,
         pointerEvents: 'none',
-        opacity: 0.35,
+        opacity: 0.5,
       }}
     >
       <ForceGraph2D
@@ -56,33 +59,40 @@ export default function BackgroundGraph() {
         width={dims.w}
         height={dims.h}
         backgroundColor="transparent"
-        d3AlphaTarget={0.01}
-        d3AlphaDecay={0.01}
-        d3VelocityDecay={0.3}
+        d3AlphaTarget={0.05} // Keeps the simulation from settling (drifting)
+        d3AlphaDecay={0.001} // Very slow cooldown
+        d3VelocityDecay={0.15} // Low friction for smooth flow
         nodeCanvasObject={(node, ctx) => {
           if (!isFinite(node.x) || !isFinite(node.y)) return;
           
-          const gradient = ctx.createRadialGradient(node.x, node.y, 0, node.x, node.y, 12);
-          gradient.addColorStop(0, `${node.color}22`);
+          // Subtle hover offset using sine wave for more "biological" motion
+          const time = Date.now() / 2000;
+          const offsetX = Math.sin(time + node.id) * 2;
+          const offsetY = Math.cos(time + node.id * 0.7) * 2;
+          const nx = node.x + offsetX;
+          const ny = node.y + offsetY;
+
+          const gradient = ctx.createRadialGradient(nx, ny, 0, nx, ny, 14);
+          gradient.addColorStop(0, `${node.color}44`);
           gradient.addColorStop(1, 'transparent');
           ctx.fillStyle = gradient;
           ctx.beginPath();
-          ctx.arc(node.x, node.y, 12, 0, 2 * Math.PI, false);
+          ctx.arc(nx, ny, 14, 0, 2 * Math.PI, false);
           ctx.fill();
 
           ctx.beginPath();
-          ctx.arc(node.x, node.y, 3.5, 0, 2 * Math.PI, false);
+          ctx.arc(nx, ny, 4, 0, 2 * Math.PI, false);
           ctx.fillStyle = node.color;
           ctx.fill();
           
           ctx.beginPath();
-          ctx.arc(node.x - 1, node.y - 1, 0.8, 0, 2 * Math.PI, false);
-          ctx.fillStyle = 'rgba(255,255,255,0.4)';
+          ctx.arc(nx - 1, ny - 1, 1, 0, 2 * Math.PI, false);
+          ctx.fillStyle = 'rgba(255,255,255,0.6)';
           ctx.fill();
         }}
         nodeCanvasObjectMode={() => 'replace'}
-        linkColor={() => 'rgba(129, 140, 248, 0.15)'}
-        linkWidth={1}
+        linkColor={() => 'rgba(139, 92, 246, 0.45)'}
+        linkWidth={1.2}
         enableZoomInteraction={false}
         enablePanInteraction={false}
         enableNodeDrag={false}

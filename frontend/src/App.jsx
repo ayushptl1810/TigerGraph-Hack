@@ -572,65 +572,114 @@ export default function App() {
         <BenchmarkHistory history={history} onClear={clearHistory} />
 
         {/* Head-to-Head Architecture Comparison */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-10">
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-10">
            <div className="glass-card rounded-[2.5rem] p-10 border-white/5 bg-black/40 space-y-8 relative overflow-hidden group">
               <div className="absolute top-0 right-0 p-8 opacity-10 group-hover:opacity-20 transition-opacity">
-                 <Workflow size={120} />
+                 <Terminal size={100} />
               </div>
               <div className="flex flex-col gap-2">
-                 <span className="text-[10px] font-black text-amber-400 uppercase tracking-[0.4em]">Architecture A</span>
-                 <h3 className="text-2xl font-black text-white italic">Hybrid RAG</h3>
+                 <span className="text-[10px] font-black text-blue-400 uppercase tracking-[0.4em]">Architecture A</span>
+                 <h3 className="text-2xl font-black text-white italic">Baseline LLM</h3>
               </div>
-              <div className="grid grid-cols-2 gap-8">
+              <div className="grid grid-cols-3 gap-6">
                  <div className="space-y-1">
-                    <p className="text-[9px] font-black text-zinc-500 uppercase tracking-widest">Avg Latency</p>
-                    <p className="text-3xl font-black text-white">229.2s</p>
+                    <p className="text-[9px] font-black text-zinc-500 uppercase tracking-widest">Pass Rate</p>
+                    <p className="text-xl font-black text-white">31.2%</p>
                  </div>
                  <div className="space-y-1">
-                    <p className="text-[9px] font-black text-zinc-500 uppercase tracking-widest">Avg BERTScore</p>
-                    <p className="text-3xl font-black text-white">0.5511</p>
+                    <p className="text-[9px] font-black text-zinc-500 uppercase tracking-widest">BERTScore</p>
+                    <p className="text-xl font-black text-white">0.1656</p>
+                 </div>
+                 <div className="space-y-1">
+                    <p className="text-[9px] font-black text-zinc-500 uppercase tracking-widest">Avg Tokens</p>
+                    <p className="text-xl font-black text-white">41.0k</p>
+                 </div>
+                 <div className="space-y-1">
+                    <p className="text-[9px] font-black text-zinc-500 uppercase tracking-widest">Avg Latency</p>
+                    <p className="text-xl font-black text-white">29.0s</p>
                  </div>
                  <div className="space-y-1">
                     <p className="text-[9px] font-black text-zinc-500 uppercase tracking-widest">Avg Cost</p>
-                    <p className="text-3xl font-black text-white">$0.0031</p>
+                    <p className="text-xl font-black text-white">$0.0031</p>
                  </div>
                  <div className="space-y-1">
-                    <p className="text-[9px] font-black text-zinc-500 uppercase tracking-widest">Search Mode</p>
-                    <p className="text-lg font-black text-zinc-400 uppercase">Vector+Rerank</p>
+                    <p className="text-[9px] font-black text-zinc-500 uppercase tracking-widest">Search</p>
+                    <p className="text-[10px] font-black text-zinc-400 uppercase">Keyword</p>
+                 </div>
+              </div>
+           </div>
+
+           <div className="glass-card rounded-[2.5rem] p-10 border-white/5 bg-black/40 space-y-8 relative overflow-hidden group">
+              <div className="absolute top-0 right-0 p-8 opacity-10 group-hover:opacity-20 transition-opacity">
+                 <Workflow size={100} />
+              </div>
+              <div className="flex flex-col gap-2">
+                 <span className="text-[10px] font-black text-amber-400 uppercase tracking-[0.4em]">Architecture B</span>
+                 <h3 className="text-2xl font-black text-white italic">Hybrid RAG</h3>
+              </div>
+              <div className="grid grid-cols-3 gap-6">
+                 <div className="space-y-1">
+                    <p className="text-[9px] font-black text-zinc-500 uppercase tracking-widest">Pass Rate</p>
+                    <p className="text-xl font-black text-white">93.8%</p>
+                 </div>
+                 <div className="space-y-1">
+                    <p className="text-[9px] font-black text-zinc-500 uppercase tracking-widest">BERTScore</p>
+                    <p className="text-xl font-black text-white">0.5523</p>
+                 </div>
+                 <div className="space-y-1">
+                    <p className="text-[9px] font-black text-zinc-500 uppercase tracking-widest">Avg Tokens</p>
+                    <p className="text-xl font-black text-white">5.3k</p>
+                 </div>
+                 <div className="space-y-1">
+                    <p className="text-[9px] font-black text-zinc-500 uppercase tracking-widest">Avg Latency</p>
+                    <p className="text-xl font-black text-white">114.8s</p>
+                 </div>
+                 <div className="space-y-1">
+                    <p className="text-[9px] font-black text-zinc-500 uppercase tracking-widest">Avg Cost</p>
+                    <p className="text-xl font-black text-white">$0.0031</p>
+                 </div>
+                 <div className="space-y-1">
+                    <p className="text-[9px] font-black text-zinc-500 uppercase tracking-widest">Search</p>
+                    <p className="text-[10px] font-black text-zinc-400 uppercase">Vector</p>
                  </div>
               </div>
            </div>
 
            <div className="glass-card rounded-[2.5rem] p-10 border-violet-500/30 bg-violet-600/[0.05] space-y-8 relative overflow-hidden group shadow-[0_0_50px_rgba(139,92,246,0.1)]">
               <div className="absolute top-0 right-0 p-8 opacity-10 text-violet-400 group-hover:opacity-30 transition-opacity">
-                 <Database size={120} />
+                 <Database size={100} />
               </div>
               <div className="flex flex-col gap-2">
                  <div className="flex items-center gap-3">
-                    <span className="text-[10px] font-black text-violet-400 uppercase tracking-[0.4em]">Architecture B</span>
+                    <span className="text-[10px] font-black text-violet-400 uppercase tracking-[0.4em]">Architecture C</span>
                     <div className="px-2 py-0.5 rounded-full bg-violet-400 text-black text-[8px] font-black uppercase">Champion</div>
                  </div>
                  <h3 className="text-2xl font-black text-white italic">TigerGraph RAG</h3>
               </div>
-              <div className="grid grid-cols-2 gap-8">
+              <div className="grid grid-cols-3 gap-6">
                  <div className="space-y-1">
-                    <p className="text-[9px] font-black text-violet-400/50 uppercase tracking-widest">Avg Latency</p>
-                    <p className="text-3xl font-black text-white">60.9s</p>
-                    <p className="text-[9px] font-black text-emerald-400 uppercase tracking-tighter">3.8x Speed Increase</p>
+                    <p className="text-[9px] font-black text-violet-400/50 uppercase tracking-widest">Pass Rate</p>
+                    <p className="text-xl font-black text-white">100.0%</p>
                  </div>
                  <div className="space-y-1">
-                    <p className="text-[9px] font-black text-violet-400/50 uppercase tracking-widest">Avg BERTScore</p>
-                    <p className="text-3xl font-black text-white">0.5576</p>
-                    <p className="text-[9px] font-black text-emerald-400 uppercase tracking-tighter">Higher Precision</p>
+                    <p className="text-[9px] font-black text-violet-400/50 uppercase tracking-widest">BERTScore</p>
+                    <p className="text-xl font-black text-white">0.5599</p>
+                 </div>
+                 <div className="space-y-1">
+                    <p className="text-[9px] font-black text-violet-400/50 uppercase tracking-widest">Avg Tokens</p>
+                    <p className="text-xl font-black text-white">4.8k</p>
+                 </div>
+                 <div className="space-y-1">
+                    <p className="text-[9px] font-black text-violet-400/50 uppercase tracking-widest">Avg Latency</p>
+                    <p className="text-xl font-black text-white">50.1s</p>
                  </div>
                  <div className="space-y-1">
                     <p className="text-[9px] font-black text-violet-400/50 uppercase tracking-widest">Avg Cost</p>
-                    <p className="text-3xl font-black text-white">$0.0029</p>
-                    <p className="text-[9px] font-black text-emerald-400 uppercase tracking-tighter">6.3% Cost Saving</p>
+                    <p className="text-xl font-black text-white">$0.0029</p>
                  </div>
                  <div className="space-y-1">
-                    <p className="text-[9px] font-black text-violet-400/50 uppercase tracking-widest">Search Mode</p>
-                    <p className="text-lg font-black text-violet-300 uppercase">Knowledge Graph</p>
+                    <p className="text-[9px] font-black text-violet-400/50 uppercase tracking-widest">Search</p>
+                    <p className="text-[10px] font-black text-violet-300 uppercase">Graph</p>
                  </div>
               </div>
            </div>
@@ -645,7 +694,7 @@ export default function App() {
                     <BarChart3 size={22} className="text-violet-400" />
                     <h2 className="text-3xl font-black tracking-tight text-white uppercase italic">Comparative Benchmarks</h2>
                   </div>
-                  <p className="text-zinc-500 text-[10px] font-black uppercase tracking-[0.4em]">TigerGraph RAG vs Hybrid Architecture</p>
+                  <p className="text-zinc-500 text-[10px] font-black uppercase tracking-[0.4em]">TigerGraph RAG vs Hybrid & Baseline</p>
                 </div>
                 <div className="px-5 py-2.5 rounded-2xl bg-white/5 border border-white/10 text-[10px] font-black text-emerald-400 uppercase tracking-widest shadow-lg flex items-center gap-2">
                    <Sparkles size={14} /> TIGERGRAPH DOMINANCE
@@ -653,11 +702,11 @@ export default function App() {
              </div>
              <div className="grid grid-cols-1 md:grid-cols-3 gap-16 text-center">
                 <div className="space-y-4 group">
-                   <p className="text-6xl font-black text-white group-hover:scale-110 transition-transform duration-500 tabular-nums">3.8x</p>
-                   <p className="text-[11px] font-black text-zinc-500 uppercase tracking-[0.3em]">RETRIEVAL SPEEDUP</p>
+                   <p className="text-6xl font-black text-white group-hover:scale-110 transition-transform duration-500 tabular-nums">2.3x</p>
+                   <p className="text-[11px] font-black text-zinc-500 uppercase tracking-[0.3em]">FASTER THAN HYBRID</p>
                 </div>
                 <div className="space-y-4 group">
-                   <p className="text-6xl font-black text-white group-hover:scale-110 transition-transform duration-700 tabular-nums">93.7%</p>
+                   <p className="text-6xl font-black text-white group-hover:scale-110 transition-transform duration-700 tabular-nums">100%</p>
                    <p className="text-[11px] font-black text-zinc-500 uppercase tracking-[0.3em]">BENCHMARK PASS RATE</p>
                 </div>
                 <div className="space-y-4 group">

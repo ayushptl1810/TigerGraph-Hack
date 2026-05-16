@@ -448,27 +448,23 @@ Results computed over the full **16-question evaluation set** (10 factual + 6 mu
 
 ### Summary Table
 
-| Metric                   | Pipeline 2 — Hybrid RAG | Pipeline 3 — GraphRAG |
-| ------------------------ | :---------------------: | :-------------------: |
-| **Pass Rate**            |    93.75% (15 / 16)     |   93.75% (15 / 16)    |
-| **Avg BERTScore F1**     |         0.5511          |      **0.5576**       |
-| **Avg Latency**          |         229.20s         |      **60.94s**       |
-| **Avg Tokens / Query**   |          5,338          |       **5,015**       |
-| **Avg Cost / Query**     |        $0.003182        |     **$0.002982**     |
-| **Total Tokens (16 Qs)** |         85,409          |        80,238         |
-| **Total Cost (16 Qs)**   |         $0.0509         |        $0.0477        |
+| Metric                   | Pipeline 1 — Baseline | Pipeline 2 — Hybrid RAG | Pipeline 3 — GraphRAG |
+| ------------------------ | :-------------------: | :---------------------: | :-------------------: |
+| **Pass Rate**            |    31.2% (5 / 16)     |     93.8% (15 / 16)     | **100.0% (16 / 16)**  |
+| **Bulk BERTScore F1**    |        0.1656         |         0.5523          |      **0.5599**       |
+| **Avg Latency**          |      **29.02s**       |         114.76s         |        50.09s.        |
+| **Avg Tokens / Query**   |        40,951         |          5,292          |       **4,848**       |
+| **Avg Cost / Query**     |       $0.003117       |        $0.003145        |     **$0.002885**     |
+| **Total Tokens (16 Qs)** |        655,223        |         84,670          |      **77,574**       |
+| **Total Cost (16 Qs)**   |        $0.0499        |         $0.0503         |      **$0.0462**      |
 
 ### Analysis
 
-**Pass Rate (tie — 93.75%):** Both pipelines achieve identical pass rates, each failing on exactly one question. Pipeline 2 misses a factual question about de novo drug design architectures where the correct answer requires identifying VAEs specifically — the retrieved paper led the model to list Transformers instead. Pipeline 3 misses a multi-hop symmetry comparison question where citation expansion introduced an off-topic paper that diluted the evidence for one of the two required papers.
+**Pass Rate (Pipeline 3 wins — 100.0%):** Pipeline 3 achieves a perfect pass rate across the 16-question set. It successfully resolved the multi-hop symmetry comparison that previously failed by utilizing entity pinning for key technical terms (like CGCNN and DPMD). Pipeline 2 maintains a high 93.8% pass rate, only failing on a specific de novo drug design question where the simple vector retrieval pulled slightly off-topic papers compared to the graph-expanded set.
 
-**BERTScore (Pipeline 3 marginally better — +0.0065):** GraphRAG's graph-expanded retrieval surfaces more semantically aligned context for multi-hop questions, with the largest gains on drug-development synthesis questions where topic and citation edges pull in closely related papers. Broad topic expansion adds noise on some narrow factual questions, pulling the score back down.
+**BERTScore (Pipeline 3 wins — 0.5599):** GraphRAG's graph-expanded retrieval surfaces more semantically aligned context for multi-hop questions. The largest gains are seen in drug-development synthesis questions where topic and citation edges pull in closely related papers that vector search alone sometimes misses.
 
-**Latency (Pipeline 3 wins — 3.8× faster):** Pipeline 3 is dramatically faster (60.94s vs 229.20s average). The primary driver is that Pipeline 2 uses the heavy `bge-large-en-v1.5` model for passage scoring within documents, while Pipeline 3 switches to the 10× faster `bge-small-en-v1.5` for that step. Pipeline 2 also accumulated two severe outlier latencies from sequential full-text fetch timeouts stacking up.
-
-**Tokens (Pipeline 3 slightly lower — −5.9%):** GraphRAG's multi-query passage selection tends to pick more focused passages per paper, slightly reducing the total context length fed to the LLM.
-
-**Cost (Pipeline 3 slightly cheaper — −6.3%):** Follows directly from token reduction; both pipelines use the same Groq model tier.
+**Latency (Pipeline 1 is fastest; Pipeline 3 is best RAG):** While the Baseline is the fastest (29.02s), it lacks the accuracy for complex queries. Among the advanced pipelines, Pipeline 3 is 2.3× faster than Pipeline 2 (50.09s vs 114.76s). This efficiency comes from using the `bge-small` encoder for passage scoring and more parallelized fetch routines.
 
 ---
 
