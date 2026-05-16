@@ -1,4 +1,4 @@
-# Scientific Paper Q&A — GraphRAG with TigerGraph
+# GyanCortex — GraphRAG with TigerGraph
 
 A multi-pipeline retrieval-augmented generation (RAG) system for answering factual and multi-hop questions over a corpus of AI/ML research papers. Built for the TigerGraph Hackathon, the project explores three progressively more sophisticated retrieval architectures and evaluates them against a hand-crafted golden benchmark set.
 
@@ -34,10 +34,10 @@ Papers are sourced from **[OpenAlex](https://openalex.org/)**, a fully open cata
 
 ### Download
 
-The `utils/download_aiml_data.py` script uses the `openalex` CLI to batch-download papers as individual JSON files into a local `data/` directory. The download is resumable (`--resume`) and parallelized across 10 workers.
+The `backend/utils/download_aiml_data.py` script uses the `openalex` CLI to batch-download papers as individual JSON files into a local `backend/data/` directory. The download is resumable (`--resume`) and parallelized across 10 workers.
 
 ```bash
-python utils/download_aiml_data.py
+python backend/utils/download_aiml_data.py
 ```
 
 ### Paper Format
@@ -53,7 +53,7 @@ Each paper is stored as a raw OpenAlex JSON file (`<work_id>.json`) containing:
 
 ### Evaluation Set
 
-`evaluation_set.json` contains **16 human-authored questions** across two difficulty tiers:
+`backend/evaluation_set.json` contains **16 human-authored questions** across two difficulty tiers:
 
 | Type        | Count | Description                                                               |
 | ----------- | ----- | ------------------------------------------------------------------------- |
@@ -70,7 +70,7 @@ Each entry includes:
 
 ## Corpus Token Counts
 
-Measured across all **14,247 papers** in the corpus using `utils/token_count.py` (1 token ≈ 4 chars, GPT/Llama heuristic). Three tiers reflect what the pipeline actually touches at each stage.
+Measured across all **14,247 papers** in the corpus using `backend/utils/token_count.py` (1 token ≈ 4 chars, GPT/Llama heuristic). Three tiers reflect what the pipeline actually touches at each stage.
 
 | Tier                     | What it measures                      | Size (MB) | Est. Tokens | Reduction vs Raw |
 | ------------------------ | ------------------------------------- | :-------: | :---------: | :--------------: |
@@ -90,38 +90,33 @@ The 96.6% reduction from raw to LLM context (107M → 3.66M tokens) reflects how
 
 ```
 TigerGraph-Hack/
-├── app.py                          # FastAPI server exposing all 3 pipeline endpoints
-├── run_benchmarks.py               # Benchmark harness — runs pipelines against evaluation set
-├── evaluation_set.json             # 16-question golden test set
-├── benchmark_results.json          # Benchmark output (per-question results)
-├── requirements.txt
-├── utils/
-│   ├── download_aiml_data.py       # OpenAlex corpus downloader
-│   └── token_count.py
-├── services/
-│   ├── paper_fetcher.py            # Fetches full-text PDF/HTML from open-access URLs
-│   └── metrics_service.py          # LLM-as-a-judge + BERTScore + cost/latency metrics
-├── core/
-│   ├── pipeline_1/                 # Baseline: LLM-only (Gemini)
-│   │   ├── logic.py
-│   │   ├── filter.py
-│   │   └── main.py
-│   ├── pipeline_2/                 # Hybrid RAG (Qdrant + Groq)
-│   │   ├── logic.py
-│   │   ├── indexer.py              # One-time: embed papers into Qdrant
-│   │   └── retriever.py            # HybridRetriever: dense + BM25 + cross-encoder
-│   └── pipeline_3/                 # GraphRAG (Qdrant + TigerGraph + Groq)
-│       ├── logic.py
-│       ├── setup.py                # One-time: TigerGraph schema + data ingestion
-│       └── queries.py              # GSQL query definitions + install helpers
-└── data/                           # Downloaded OpenAlex paper JSONs (gitignored)
+├── backend/                        # Python Backend (FastAPI)
+│   ├── app.py                      # FastAPI server
+│   ├── run_benchmarks.py           # Benchmark harness
+│   ├── evaluation_set.json         # 16-question golden test set
+│   ├── benchmark_results.json      # Benchmark output
+│   ├── requirements.txt
+│   ├── utils/
+│   │   ├── download_aiml_data.py
+│   │   └── token_count.py
+│   ├── services/
+│   │   ├── paper_fetcher.py
+│   │   └── metrics_service.py
+│   └── core/
+│       ├── pipeline_1/             # Baseline: LLM-only
+│       ├── pipeline_2/             # Hybrid RAG
+│       └── pipeline_3/             # GraphRAG (TigerGraph)
+├── frontend/                       # React Dashboard (GyanCortex)
+│   ├── src/
+│   └── public/
+└── flowchart/                      # Architecture Diagrams
 ```
 
 ---
 
 ## Architecture Overview
 
-All three pipelines share the same **evaluation harness** (`run_benchmarks.py`) which measures:
+All three pipelines share the same **evaluation harness** (`backend/run_benchmarks.py`) which measures:
 
 - **Pass/Fail** — Llama-3.1-8B-Instruct acting as LLM judge
 - **BERTScore F1** — semantic similarity between system answer and gold answer (rescaled with baseline)
@@ -134,6 +129,8 @@ All three pipelines share the same **evaluation harness** (`run_benchmarks.py`) 
 ### Pipeline 1 — LLM-Only Baseline
 
 The simplest approach: keyword-based metadata filtering over the paper corpus followed by direct full-text injection into a Gemini prompt. No vector search, no reranking.
+
+![Baseline LLM Flowchart](flowchart/baseline_flow.png)
 
 ```
 ┌─────────────────────────────────────────────────────────────────┐
@@ -182,6 +179,8 @@ The simplest approach: keyword-based metadata filtering over the paper corpus fo
 ### Pipeline 2 — Hybrid RAG
 
 A production-grade RAG pipeline built on Qdrant with dense + sparse hybrid retrieval, cross-encoder reranking, LLM query decomposition, and structure-aware passage extraction.
+
+![Hybrid RAG Flowchart](flowchart/hybrid_rag_flow.png)
 
 ```
 ┌─────────────────────────────────────────────────────────────────┐
@@ -263,6 +262,8 @@ A production-grade RAG pipeline built on Qdrant with dense + sparse hybrid retri
 
 Extends Pipeline 2 with a **knowledge graph layer** powered by TigerGraph. Beyond vector search, the pipeline traverses citation (`CITES`) and topic (`HAS_TOPIC`) edges to surface papers that are graph-adjacent to the initial retrieval seeds. Graph signals are activated selectively based on query type.
 
+![GraphRAG Pipeline Architecture](flowchart/graph_rag_flow.png)
+
 #### TigerGraph Schema
 
 ```
@@ -334,7 +335,7 @@ Extends Pipeline 2 with a **knowledge graph layer** powered by TigerGraph. Beyon
           │                              │  extract keywords│
           │                              │  → parallel kw   │
           │                              │    GSQL queries  │
-          │                              └────────┬─────────┘
+          └────────┬─────────┘
           │                                       │
           ├──── use_cites=true? ──────────────────┤
           │                                       │
@@ -344,52 +345,52 @@ Extends Pipeline 2 with a **knowledge graph layer** powered by TigerGraph. Beyon
           │                              │  (CITES edges)   │
           │                              │  seeds: top-20   │
           │                              │  paper IDs       │
-          │                              └────────┬─────────┘
+          └────────┬─────────┘
           │                                       │
           └───────────────────┬───────────────────┘
-                              │
-                              ▼
-                   ┌──────────────────┐
-                   │  Weighted RRF    │  Qdrant: weight=4.0
-                   │  Merge           │  Topic:  weight=1.0
-                   │                  │  Cites:  weight=1.0
-                   └────────┬─────────┘
-                            │
-                            ▼
-                   ┌──────────────────┐
-                   │  Cross-Encoder   │  BAAI/bge-reranker-v2-m3
-                   │  Rerank (top-10) │  capped at 50 candidates
-                   └────────┬─────────┘
-                            │
-                            ▼
-                   ┌──────────────────┐
-                   │  Entity Pinning  │  Guarantee acronyms named in
-                   │                  │  query (CGCNN, DPMD…) have
-                   │                  │  at least one paper in top-10
-                   └────────┬─────────┘
-                            │  top papers (up to 10)
-                            ▼
-                   ┌──────────────────┐
-                   │ Full-Text Fetch  │  Parallel fetch with 30s timeout
-                   │ (top-2/3 papers) │  Falls back to abstract
-                   └────────┬─────────┘
-                            │
-                            ▼
-                   ┌──────────────────┐
-                   │ Multi-Query      │  bge-small-en-v1.5 (fast CPU)
-                   │ Passage Extract  │  Each sub-query gets passage
-                   │                  │  slots; dense scoring selects
-                   │                  │  top-k passages
-                   └────────┬─────────┘
-                            │  curated context string
-                            ▼
-                   ┌──────────────────┐
-                   │  Groq LLM        │  llama-3.3-70b-versatile
-                   │  Synthesis       │  temperature=0.1, max_tokens=1024
-                   └────────┬─────────┘
-                            │
-                            ▼
-                       Answer + Sources + Metrics
+                               │
+                               ▼
+                    ┌──────────────────┐
+                    │  Weighted RRF    │  Qdrant: weight=4.0
+                    │  Merge           │  Topic:  weight=1.0
+                    │                  │  Cites:  weight=1.0
+                    └────────┬─────────┘
+                             │
+                             ▼
+                    ┌──────────────────┐
+                    │  Cross-Encoder   │  BAAI/bge-reranker-v2-m3
+                    │  Rerank (top-10) │  capped at 50 candidates
+                    └────────┬─────────┘
+                             │
+                             ▼
+                    ┌──────────────────┐
+                    │  Entity Pinning  │  Guarantee acronyms named in
+                    │                  │  query (CGCNN, DPMD…) have
+                    │                  │  at least one paper in top-10
+                    └────────┬─────────┘
+                             │  top papers (up to 10)
+                             ▼
+                    ┌──────────────────┐
+                    │ Full-Text Fetch  │  Parallel fetch with 30s timeout
+                    │ (top-2/3 papers) │  Falls back to abstract
+                    └────────┬─────────┘
+                             │
+                             ▼
+                    ┌──────────────────┐
+                    │ Multi-Query      │  bge-small-en-v1.5 (fast CPU)
+                    │ Passage Extract  │  Each sub-query gets passage
+                    │                  │  slots; dense scoring selects
+                    │                  │  top-k passages
+                    └────────┬─────────┘
+                             │  curated context string
+                             ▼
+                    ┌──────────────────┐
+                    │  Groq LLM        │  llama-3.3-70b-versatile
+                    │  Synthesis       │  temperature=0.1, max_tokens=1024
+                    └────────┬─────────┘
+                             │
+                             ▼
+                        Answer + Sources + Metrics
 ```
 
 **Key differentiators over Pipeline 2:**
@@ -429,7 +430,7 @@ Extends Pipeline 2 with a **knowledge graph layer** powered by TigerGraph. Beyon
 ### Benchmark Configuration
 
 ```python
-# run_benchmarks.py
+# backend/run_benchmarks.py
 RUN_HYBRID      = True   # Pipeline 2
 RUN_GRAPH       = True   # Pipeline 3
 retrieval_top_k = 50     # Qdrant candidate pool size
@@ -532,6 +533,7 @@ curl -X POST http://localhost:8000/query/graph \
 ### Install Dependencies
 
 ```bash
+cd backend
 python -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
@@ -539,7 +541,7 @@ pip install -r requirements.txt
 
 ### Environment Variables
 
-Create a `.env` file in the project root:
+Create a `.env` file in the `backend/` directory:
 
 ```env
 # Required for all pipelines
@@ -551,8 +553,6 @@ GEMINI_MODEL=gemini-1.5-flash
 
 # Pipelines 2 & 3
 GROQ_API_KEY=your_key
-GROQ_API_KEY_1=your_key        # optional: rotated on rate limit
-GROQ_API_KEY_2=your_key
 GROQ_MODEL=llama-3.3-70b-versatile
 
 # Evaluation
@@ -564,12 +564,14 @@ HF_TOKEN=your_huggingface_token
 **Step 1 — Download corpus:**
 
 ```bash
+cd backend
 python utils/download_aiml_data.py
 ```
 
 **Step 2 — Build Qdrant index (Pipelines 2 & 3):**
 
 ```bash
+cd backend
 python core/pipeline_2/indexer.py
 ```
 
@@ -585,6 +587,7 @@ docker run -d --init -p 14240:14240 --name tigergraph tigergraph/community:4.2.2
 Ingest the paper graph (schema creation + embeddings + edge upserts). Safe to re-run — resumes from the last checkpoint:
 
 ```bash
+cd backend
 python core/pipeline_3/setup.py
 ```
 
@@ -592,38 +595,24 @@ python core/pipeline_3/setup.py
 
 ## Running the Server
 
+### Backend
+
 ```bash
+cd backend
 uvicorn app:app --reload --port 8000
 ```
 
-### Endpoints
-
-| Method | Path              | Pipeline                |
-| ------ | ----------------- | ----------------------- |
-| `POST` | `/query/baseline` | Pipeline 1 — LLM-Only   |
-| `POST` | `/query/rag`      | Pipeline 2 — Hybrid RAG |
-| `POST` | `/query/graph`    | Pipeline 3 — GraphRAG   |
-
-### Example Request
+### Frontend Dashboard
 
 ```bash
-curl -X POST http://localhost:8000/query/graph \
-  -H "Content-Type: application/json" \
-  -d '{"query": "What symmetries does the DPMD neural network explicitly preserve?"}'
+cd frontend
+npm install
+npm run dev
 ```
 
 ### Running Benchmarks
 
 ```bash
+cd backend
 python run_benchmarks.py
-```
-
-Configure which pipelines to run and where to resume at the top of `run_benchmarks.py`:
-
-```python
-RUN_BASELINE    = False
-RUN_HYBRID      = True
-RUN_GRAPH       = True
-START_QUESTION  = 1      # resume from this question (1-indexed)
-LIMIT_QUESTIONS = None   # set to N to run only N questions
 ```
