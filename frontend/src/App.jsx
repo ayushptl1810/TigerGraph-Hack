@@ -36,7 +36,7 @@ const API_BASE = import.meta.env.VITE_BACKEND_URL || "http://localhost:8000";
 const PIPELINES = [
   { id: "baseline", name: "Baseline LLM", icon: Cpu, color: "text-blue-400", path: "/query/baseline" },
   { id: "rag", name: "Hybrid RAG", icon: Layers, color: "text-amber-400", path: "/query/rag" },
-  { id: "graph", name: "TigerGraph RAG", icon: Database, color: "text-violet-400", path: "/query/graph" },
+  { id: "graph", name: "Graph RAG", icon: Database, color: "text-violet-400", path: "/query/graph" },
 ];
 
 const EXAMPLES = [
@@ -297,7 +297,7 @@ const BenchmarkHistory = ({ history, onClear }) => {
                   </td>
                   <td className="py-4">
                     <div className="flex items-center gap-2">
-                      <div className={`w-1.5 h-1.5 rounded-full ${entry.pipeline === 'TigerGraph RAG' ? 'bg-violet-400' : entry.pipeline === 'Hybrid RAG' ? 'bg-amber-400' : 'bg-blue-400'}`} />
+                      <div className={`w-1.5 h-1.5 rounded-full ${entry.pipeline === 'Graph RAG' ? 'bg-violet-400' : entry.pipeline === 'Hybrid RAG' ? 'bg-amber-400' : 'bg-blue-400'}`} />
                       <span className="text-[10px] font-black text-zinc-300 uppercase">{entry.pipeline}</span>
                     </div>
                   </td>
@@ -339,7 +339,7 @@ export default function App() {
   const [showExamples, setShowExamples] = useState(false);
   const [activeGT, setActiveGT] = useState(null);
   const [logs, setLogs] = useState([]);
-  const [health, setHealth] = useState({ tigergraph: null, qdrant: null });
+  const [health, setHealth] = useState({ graph: null, qdrant: null });
   const [selectedPipe, setSelectedPipe] = useState(PIPELINES[2]);
   
   const [history, setHistory] = useState(() => {
@@ -355,9 +355,9 @@ export default function App() {
     try {
       const res = await fetch(`${API_BASE}/health`);
       const data = await res.json();
-      setHealth({ tigergraph: data.tigergraph, qdrant: data.qdrant });
+      setHealth({ graph: data.graph, qdrant: data.qdrant });
     } catch (e) {
-      setHealth({ tigergraph: 'error', qdrant: 'error' });
+      setHealth({ graph: 'error', qdrant: 'error' });
     }
   };
 
@@ -480,7 +480,7 @@ export default function App() {
             </div>
           </div>
           <div className="flex items-center gap-5">
-            <HealthStatus name="TigerGraph" status={health.tigergraph} icon={Database} />
+            <HealthStatus name="Neo4j" status={health.graph} icon={Database} />
             <HealthStatus name="Qdrant DB" status={health.qdrant} icon={Server} />
           </div>
         </div>
@@ -654,7 +654,7 @@ export default function App() {
                     <span className="text-[10px] font-black text-violet-400 uppercase tracking-[0.4em]">Architecture C</span>
                     <div className="px-2 py-0.5 rounded-full bg-violet-400 text-black text-[8px] font-black uppercase">Champion</div>
                  </div>
-                 <h3 className="text-2xl font-black text-white italic">TigerGraph RAG</h3>
+                 <h3 className="text-2xl font-black text-white italic">Graph RAG</h3>
               </div>
               <div className="grid grid-cols-3 gap-6">
                  <div className="space-y-1">
@@ -694,10 +694,10 @@ export default function App() {
                     <BarChart3 size={22} className="text-violet-400" />
                     <h2 className="text-3xl font-black tracking-tight text-white uppercase italic">Comparative Benchmarks</h2>
                   </div>
-                  <p className="text-zinc-500 text-[10px] font-black uppercase tracking-[0.4em]">TigerGraph RAG vs Hybrid & Baseline</p>
+                  <p className="text-zinc-500 text-[10px] font-black uppercase tracking-[0.4em]">Graph RAG vs Hybrid & Baseline</p>
                 </div>
                 <div className="px-5 py-2.5 rounded-2xl bg-white/5 border border-white/10 text-[10px] font-black text-emerald-400 uppercase tracking-widest shadow-lg flex items-center gap-2">
-                   <Sparkles size={14} /> TIGERGRAPH DOMINANCE
+                   <Sparkles size={14} /> GRAPHRAG DOMINANCE
                 </div>
              </div>
              <div className="grid grid-cols-1 md:grid-cols-3 gap-16 text-center">

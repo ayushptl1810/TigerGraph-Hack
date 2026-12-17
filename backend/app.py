@@ -5,13 +5,10 @@ from fastapi.middleware.cors import CORSMiddleware
 from contextlib import asynccontextmanager
 import uvicorn
 import anyio
-import os
 import json
 import asyncio
 import logging
 from pathlib import Path
-
-import requests as _requests
 
 from core.pipeline_1.logic import PipelineLLMOnly
 from core.pipeline_2.logic import PipelineRAG
@@ -23,7 +20,7 @@ logging.getLogger("httpx").setLevel(logging.WARNING)
 logging.getLogger("httpcore").setLevel(logging.WARNING)
 logging.getLogger("transformers").setLevel(logging.ERROR)
 logging.getLogger("sentence_transformers").setLevel(logging.WARNING)
-logging.getLogger("pyTigerGraph").setLevel(logging.WARNING)
+logging.getLogger("neo4j").setLevel(logging.WARNING)
 logging.getLogger("uvicorn.access").setLevel(logging.WARNING)
 
 @asynccontextmanager
@@ -73,32 +70,15 @@ async def root():
 
 @app.get("/health")
 async def health():
-    tg_host = os.environ.get("TG_HOST", "")
-    tg_secret = os.environ.get("TG_SECRET", "")
-    tg_status = "skipped"
-    tg_paper_count = None
+    graph_status = "unavailable"
+    graph_paper_count = None
 
-    if tg_host and tg_secret:
+    if pipeline_graph.graph is not None:
         try:
-            import pyTigerGraph as tg
-            conn = tg.TigerGraphConnection(
-                host=tg_host, graphname="PaperGraph",
-                gsqlSecret=tg_secret,
-                restppPort=os.environ.get("TG_PORT", "443"),
-                gsPort=os.environ.get("TG_PORT", "443"),
-            )
-            token = conn.getToken(tg_secret)[0]
-            resp = _requests.get(
-                f"{tg_host}/restpp/graph/PaperGraph/vertices/Paper",
-                params={"count_only": True},
-                headers={"Authorization": f"Bearer {token}"},
-                timeout=10,
-            )
-            data = resp.json()
-            tg_paper_count = data["results"][0]["count"]
-            tg_status = "ok"
+            graph_paper_count = await anyio.to_thread.run_sync(pipeline_graph.graph.count_papers)
+            graph_status = "ok"
         except Exception as e:
-            tg_status = f"error: {e}"
+            graph_status = f"error: {e}"
 
     qdrant_status = "skipped"
     try:
@@ -109,8 +89,8 @@ async def health():
 
     return {
         "app": "ok",
-        "tigergraph": tg_status,
-        "tigergraph_paper_count": tg_paper_count,
+        "graph": graph_status,
+        "graph_paper_count": graph_paper_count,
         "qdrant": qdrant_status,
     }
 

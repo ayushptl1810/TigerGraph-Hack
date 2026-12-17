@@ -92,7 +92,7 @@ PyMuPDF==1.27.2.3
 pyparsing==3.3.2
 python-dateutil==2.9.0.post0
 python-dotenv==1.2.2
-pyTigerGraph==2.0.3
+neo4j==5.28.8
 pytz==2026.2
 PyYAML==6.0.3
 qdrant-client==1.17.1

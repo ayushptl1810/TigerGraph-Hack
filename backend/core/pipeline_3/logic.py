@@ -1,13 +1,14 @@
-"""Pipeline 3: GraphRAG — Qdrant hybrid retrieval + TigerGraph graph traversal + Groq LLM.
+"""Pipeline 3: GraphRAG — Qdrant hybrid retrieval + Neo4j graph traversal + Groq LLM.
 
 Architecture:
   Qdrant (dense + BM25)  →  seed papers          [same quality as Pipeline 2]
-  TigerGraph             →  graph expansion       [CITES / HAS_TOPIC, only when query warrants]
+  Neo4j                  →  graph expansion       [CITES / HAS_TOPIC, only when query warrants]
   RRF merge + cross-encoder rerank → Groq synthesis
 
-TigerGraph is used exclusively for what it does uniquely: traversing citation and topic
+Neo4j is used exclusively for what it does uniquely: traversing citation and topic
 edges to surface papers that are graph-adjacent to the retrieval seeds. Everything else
-(hybrid text search, reranking, context assembly) reuses Pipeline 2's stack.
+(hybrid text search, reranking, context assembly) reuses Pipeline 2's stack. If the graph
+is unreachable the pipeline still runs, falling back to plain hybrid retrieval.
 """
 import json
 import logging
@@ -19,7 +20,6 @@ from dataclasses import dataclass
 from pathlib import Path
 from concurrent.futures import ThreadPoolExecutor
 
-import pyTigerGraph as tg
 from dotenv import load_dotenv
 from groq import Groq, RateLimitError as GroqRateLimitError
 from sentence_transformers import SentenceTransformer
@@ -29,11 +29,7 @@ sys.path.append(str(Path(__file__).parents[2]))
 from core.pipeline_2.retriever import HybridRetriever
 from services.metrics_service import MetricsService
 from services.paper_fetcher import PaperFetcher
-from core.pipeline_3.queries import (
-    install_queries,
-    parse_paper_results,
-    TG_HOST, TG_PORT, TG_USER, TG_PASS, GRAPH,
-)
+from core.pipeline_3.graph import PaperGraph
 
 load_dotenv()
 
@@ -62,10 +58,10 @@ class _GroqUsage:
 
 
 class PipelineGraphRAG:
-    """Pipeline 3: Qdrant hybrid retrieval + TigerGraph graph expansion.
+    """Pipeline 3: Qdrant hybrid retrieval + Neo4j graph expansion.
 
     Differentiator over Pipeline 2: citation (CITES) and topic (HAS_TOPIC)
-    graph expansion via TigerGraph, activated only when the query semantically
+    graph expansion via Neo4j, activated only when the query semantically
     justifies it (decided by the decomposition layer).
     """
 
@@ -93,33 +89,13 @@ class PipelineGraphRAG:
         logger.info("Loading fast passage embedding model (bge-small-en-v1.5)...")
         self.fast_dense = SentenceTransformer("BAAI/bge-small-en-v1.5")
 
-        logger.info("Connecting to TigerGraph (graph traversal only)...")
-        _tg_secret = os.environ.get("TG_SECRET", "")
-        if _tg_secret:
-            self.conn = tg.TigerGraphConnection(
-                host=TG_HOST,
-                graphname=GRAPH,
-                gsqlSecret=_tg_secret,
-                restppPort=str(TG_PORT),
-                gsPort=str(TG_PORT),
-            )
-            self.conn._token = self.conn.getToken(_tg_secret)[0]
-            self.conn._session.headers["Authorization"] = f"Bearer {self.conn._token}"
-        else:
-            self.conn = tg.TigerGraphConnection(
-                host=TG_HOST,
-                graphname=GRAPH,
-                username=TG_USER,
-                password=TG_PASS,
-                restppPort=str(TG_PORT),
-                gsPort=str(TG_PORT),
-            )
-
-        logger.info("Installing/verifying GSQL queries...")
+        logger.info("Connecting to Neo4j (graph traversal only)...")
+        self.graph: PaperGraph | None = None
         try:
-            install_queries()
+            self.graph = PaperGraph()
         except Exception as e:
-            logger.warning(f"install_queries failed (non-fatal): {e}")
+            # Don't take the whole API down: pipelines 1 and 2 don't need the graph.
+            logger.warning(f"Neo4j unavailable, graph expansion disabled: {e}")
 
         logger.info("PipelineGraphRAG ready.")
 
@@ -259,7 +235,7 @@ class PipelineGraphRAG:
             return _FALLBACK
 
     # ------------------------------------------------------------------
-    # TigerGraph graph traversal
+    # Neo4j graph traversal
     # ------------------------------------------------------------------
     def _extract_topic_keywords(self, query: str) -> list[str]:
         words = re.findall(r'\b[a-zA-Z]{4,}\b', query)
@@ -267,16 +243,12 @@ class PipelineGraphRAG:
         return sorted(set(keywords), key=len, reverse=True)[:3]
 
     def _topic_search(self, keywords: list[str], top_k: int = 20) -> list[dict]:
-        if not keywords:
+        if not keywords or self.graph is None:
             return []
 
         def _search_one(kw: str) -> list[dict]:
             try:
-                response = self.conn.runInstalledQuery(
-                    "search_papers_by_topic",
-                    {"pattern": f"%{kw}%", "top_k": top_k},
-                )
-                return parse_paper_results(response)
+                return self.graph.topic_search(kw, top_k)
             except Exception as e:
                 logger.warning(f"Topic search for '{kw}' failed: {e}")
                 return []
@@ -297,16 +269,11 @@ class PipelineGraphRAG:
         return papers
 
     def _expand_neighborhood(self, paper_ids: list[str]) -> list[dict]:
-        if not paper_ids:
+        if not paper_ids or self.graph is None:
             return []
         try:
-            # Run GSQL query with timeout and limited seeds to avoid hangs
-            response = self.conn.runInstalledQuery(
-                "expand_paper_neighborhood",
-                {"seed_ids": paper_ids[:10]},
-                timeout=15000  # 15s timeout
-            )
-            return parse_paper_results(response)
+            # Limited seeds to keep the neighbourhood (and response) small
+            return self.graph.expand_neighborhood(paper_ids[:10])
         except Exception as e:
             logger.warning(f"Neighborhood expansion failed or timed out: {e}")
             return []
@@ -316,10 +283,10 @@ class PipelineGraphRAG:
     # ------------------------------------------------------------------
     @staticmethod
     def _normalize_ids(papers: list[dict]) -> list[dict]:
-        """Strip OpenAlex URL prefix from paper_id so Qdrant and TG IDs match.
+        """Strip OpenAlex URL prefix from paper_id so Qdrant and Neo4j IDs match.
 
         Qdrant stores full URLs (https://openalex.org/W...).
-        TigerGraph uses short IDs (W...). Normalize to short form for RRF merge.
+        Neo4j uses short IDs (W...). Normalize to short form for RRF merge.
         """
         for p in papers:
             pid = p.get("paper_id", "")
@@ -361,7 +328,7 @@ class PipelineGraphRAG:
         """Return candidate_pool from hybrid search + optional graph expansion.
 
         Qdrant handles dense + BM25 hybrid retrieval (same as Pipeline 2).
-        TigerGraph adds citation and/or topic expansion only when the query
+        Neo4j adds citation and/or topic expansion only when the query
         decomposition layer determined those signals are relevant.
         """
         qdrant_results = self._normalize_ids(self.retriever.search(sub_q, top_k=50))
@@ -689,8 +656,8 @@ class PipelineGraphRAG:
         yield {"type": "status", "data": "EXECUTING HYBRID VECTOR SEARCH (DENSE + BM25)..."}
         if use_topic or use_cites:
             unique_candidates = self._retrieve_for_sub_query(query, use_topic, use_cites)
-            if use_cites: yield {"type": "status", "data": "TIGERGRAPH: EXPANDING CITATION NEIGHBORHOOD..."}
-            if use_topic: yield {"type": "status", "data": "TIGERGRAPH: TRAVERSING TOPIC NODES..."}
+            if use_cites: yield {"type": "status", "data": "NEO4J: EXPANDING CITATION NEIGHBORHOOD..."}
+            if use_topic: yield {"type": "status", "data": "NEO4J: TRAVERSING TOPIC NODES..."}
         else:
             unique_candidates = self._normalize_ids(self.retriever.search(query, top_k=50))
         

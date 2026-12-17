@@ -1,0 +1,37 @@
+name: neo4j-keepalive
+
+# AuraDB Free pauses after a few idle days and deletes after ~30 paused. A read every 2 days
+# keeps it up; the job fails (GitHub emails you) if the graph is unreachable or empty, which
+# is the cue to rebuild it: python backend/core/pipeline_3/setup.py --from-export graph.jsonl.gz
+# (backup: private HF dataset Meshyboi/gyancortex-graph-backup).
+on:
+  schedule:
+    - cron: "0 6 */2 * *"
+  workflow_dispatch:
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -q neo4j==5.28.8
+      - name: Count papers
+        env:
+          NEO4J_URI: ${{ secrets.NEO4J_URI }}
+          NEO4J_USERNAME: ${{ secrets.NEO4J_USERNAME }}
+          NEO4J_PASSWORD: ${{ secrets.NEO4J_PASSWORD }}
+          NEO4J_DATABASE: ${{ secrets.NEO4J_DATABASE }}
+        run: |
+          python - <<'EOF'
+          import os
+          from neo4j import GraphDatabase
+          with GraphDatabase.driver(os.environ["NEO4J_URI"],
+                                    auth=(os.environ["NEO4J_USERNAME"], os.environ["NEO4J_PASSWORD"])) as d:
+              rec, _, _ = d.execute_query("MATCH (p:Paper) RETURN count(p) AS n",
+                                          database_=os.environ.get("NEO4J_DATABASE") or "neo4j")
+              n = rec[0]["n"]
+          print(f"papers in graph: {n}")
+          assert n > 0, "graph is empty - rebuild it"
+          EOF

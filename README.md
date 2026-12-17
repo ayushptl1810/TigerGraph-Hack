@@ -1,6 +1,6 @@
-# GyanCortex — GraphRAG with TigerGraph
+# GyanCortex — GraphRAG with Neo4j
 
-A multi-pipeline retrieval-augmented generation (RAG) system for answering factual and multi-hop questions over a corpus of AI/ML research papers. Built for the TigerGraph Hackathon, the project explores three progressively more sophisticated retrieval architectures and evaluates them against a hand-crafted golden benchmark set.
+A multi-pipeline retrieval-augmented generation (RAG) system for answering factual and multi-hop questions over a corpus of AI/ML research papers. Originally built for the TigerGraph Hackathon (the graph layer has since moved to Neo4j so it can run on a free AuraDB instance), the project explores three progressively more sophisticated retrieval architectures and evaluates them against a hand-crafted golden benchmark set.
 
 ---
 
@@ -12,7 +12,7 @@ A multi-pipeline retrieval-augmented generation (RAG) system for answering factu
 - [Architecture Overview](#architecture-overview)
   - [Pipeline 1 — LLM-Only Baseline](#pipeline-1--llm-only-baseline)
   - [Pipeline 2 — Hybrid RAG](#pipeline-2--hybrid-rag)
-  - [Pipeline 3 — GraphRAG (TigerGraph)](#pipeline-3--graphrag-tigergraph)
+  - [Pipeline 3 — GraphRAG (Neo4j)](#pipeline-3--graphrag-neo4j)
 - [Evaluation & Benchmark](#evaluation--benchmark)
 - [Comparative Results](#comparative-results)
 - [Example Queries](#example-queries)
@@ -105,7 +105,7 @@ TigerGraph-Hack/
 │   └── core/
 │       ├── pipeline_1/             # Baseline: LLM-only
 │       ├── pipeline_2/             # Hybrid RAG
-│       └── pipeline_3/             # GraphRAG (TigerGraph)
+│       └── pipeline_3/             # GraphRAG (Neo4j)
 ├── frontend/                       # React Dashboard (GyanCortex)
 │   ├── src/
 │   └── public/
@@ -258,27 +258,19 @@ A production-grade RAG pipeline built on Qdrant with dense + sparse hybrid retri
 
 ---
 
-### Pipeline 3 — GraphRAG (TigerGraph)
+### Pipeline 3 — GraphRAG (Neo4j)
 
-Extends Pipeline 2 with a **knowledge graph layer** powered by TigerGraph. Beyond vector search, the pipeline traverses citation (`CITES`) and topic (`HAS_TOPIC`) edges to surface papers that are graph-adjacent to the initial retrieval seeds. Graph signals are activated selectively based on query type.
+Extends Pipeline 2 with a **knowledge graph layer** powered by Neo4j. Beyond vector search, the pipeline traverses citation (`CITES`) and topic (`HAS_TOPIC`) edges to surface papers that are graph-adjacent to the initial retrieval seeds. Graph signals are activated selectively based on query type.
 
 ![GraphRAG Pipeline Architecture](flowchart/graph_rag_flow.png)
 
-#### TigerGraph Schema
+#### Neo4j Schema
 
 ```
-        ┌────────────┐
-        │   Author   │
-        │ author_id  │
-        │ display_name│
-        └─────┬──────┘
-              │ AUTHORED_BY (directed)
-              │
-        ┌─────▼──────────────────────────────────┐
+        ┌────────────────────────────────────────┐
         │               Paper                    │
         │  paper_id, title, abstract, year        │
-        │  cited_by_count, doi, pdf_url, venue    │
-        │  embedding VECTOR(1024)                 │
+        │  cited_by_count, doi, pdf_url           │
         └────┬────────────────────┬──────────────┘
              │ CITES (directed)   │ HAS_TOPIC (directed, score: FLOAT)
              ▼                    ▼
@@ -292,13 +284,16 @@ Extends Pipeline 2 with a **knowledge graph layer** powered by TigerGraph. Beyon
                            └─────────────┘
 ```
 
-**GSQL Queries installed at runtime:**
+Only what the pipeline traverses is loaded (no authors, no embeddings — vectors live in Qdrant), so the graph stays well inside AuraDB Free's limits (200k nodes / 400k relationships).
 
-| Query                       | Purpose                                                                 |
-| --------------------------- | ----------------------------------------------------------------------- |
-| `get_papers_by_ids`         | Fetch Paper vertices by ID set                                          |
-| `expand_paper_neighborhood` | 1-hop CITES expansion from seed paper IDs                               |
-| `search_papers_by_topic`    | Pattern-match Topic vertices; return papers ranked by `HAS_TOPIC` score |
+**Cypher queries** ([`core/pipeline_3/graph.py`](backend/core/pipeline_3/graph.py)):
+
+| Method                 | Purpose                                                                              |
+| ---------------------- | ------------------------------------------------------------------------------------ |
+| `expand_neighborhood`  | Seed papers plus their 1-hop `CITES` neighbours (either direction)                   |
+| `topic_search`         | Case-insensitive match on Topic name/subfield/field; papers ranked by `HAS_TOPIC` score |
+
+If Neo4j is unreachable the pipeline logs a warning and falls back to plain hybrid retrieval (`/health` reports `graph: unavailable`).
 
 #### Full Pipeline Flow
 
@@ -329,18 +324,18 @@ Extends Pipeline 2 with a **knowledge graph layer** powered by TigerGraph. Beyon
           ├──── use_topic=true? ──────────────────┐
           │                                       │
           │                              ┌────────▼────────┐
-          │                              │  TigerGraph      │
+          │                              │  Neo4j           │
           │                              │  Topic Search    │
           │                              │  (HAS_TOPIC)     │
           │                              │  extract keywords│
           │                              │  → parallel kw   │
-          │                              │    GSQL queries  │
+          │                              │    Cypher queries│
           └────────┬─────────┘
           │                                       │
           ├──── use_cites=true? ──────────────────┤
           │                                       │
           │                              ┌────────▼────────┐
-          │                              │  TigerGraph      │
+          │                              │  Neo4j           │
           │                              │  Citation Expand │
           │                              │  (CITES edges)   │
           │                              │  seeds: top-20   │
@@ -397,8 +392,8 @@ Extends Pipeline 2 with a **knowledge graph layer** powered by TigerGraph. Beyon
 
 | Feature             | Pipeline 2       | Pipeline 3                                       |
 | ------------------- | ---------------- | ------------------------------------------------ |
-| Graph traversal     | None             | TigerGraph CITES + HAS_TOPIC                     |
-| Citation expansion  | None             | 1-hop neighborhood via GSQL                      |
+| Graph traversal     | None             | Neo4j CITES + HAS_TOPIC                          |
+| Citation expansion  | None             | 1-hop neighborhood via Cypher                    |
 | Topic linking       | None             | Score-weighted HAS_TOPIC edges                   |
 | Graph signal gating | N/A              | LLM-decided per query (`use_topic`, `use_cites`) |
 | RRF weighting       | Unweighted       | Qdrant×4, Graph×1 (trust calibration)            |
@@ -521,7 +516,7 @@ curl -X POST http://localhost:8000/query/graph \
 ### Prerequisites
 
 - Python 3.11+
-- Docker (for TigerGraph, Pipeline 3 only)
+- A Neo4j database for Pipeline 3 (free [AuraDB](https://neo4j.com/cloud/platform/aura-graph-database/) works; or `docker run neo4j`)
 - OpenAlex API key — needed for corpus download **and** at runtime by `paper_fetcher.py` to resolve full-text URLs
 - Groq API key
 - HuggingFace token (for LLM judge)
@@ -551,6 +546,12 @@ GEMINI_MODEL=gemini-1.5-flash
 GROQ_API_KEY=your_key
 GROQ_MODEL=llama-3.3-70b-versatile
 
+# Pipeline 3 (Neo4j — AuraDB's downloaded .env uses these names)
+NEO4J_URI=neo4j+s://xxxx.databases.neo4j.io
+NEO4J_USERNAME=neo4j
+NEO4J_PASSWORD=your_password
+NEO4J_DATABASE=neo4j
+
 # Evaluation
 HF_TOKEN=your_huggingface_token
 ```
@@ -571,16 +572,9 @@ cd backend
 python core/pipeline_2/indexer.py
 ```
 
-**Step 3 — Set up TigerGraph (Pipeline 3 only):**
+**Step 3 — Load the Neo4j graph (Pipeline 3 only):**
 
-Start the TigerGraph community container and wait ~60s for it to be ready:
-
-```bash
-docker run -d --init -p 14240:14240 --name tigergraph tigergraph/community:4.2.2
-# wait ~60 seconds for the container to finish initialising before running setup
-```
-
-Ingest the paper graph (schema creation + embeddings + edge upserts). Safe to re-run — resumes from the last checkpoint:
+Create a free AuraDB instance (or run Neo4j locally), put the `NEO4J_*` values in `backend/.env`, then load the graph from the downloaded corpus. Safe to re-run — everything is `MERGE`d:
 
 ```bash
 cd backend
