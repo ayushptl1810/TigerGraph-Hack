@@ -9,7 +9,7 @@ logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
 class SimpleFilter:
-    def __init__(self, data_dir="data", index_path="core/pipeline-1/metadata_index.json"):
+    def __init__(self, data_dir="data", index_path=Path(__file__).parent / "metadata_index.json"):
         self.data_dir = Path(data_dir)
         self.index_path = Path(index_path)
         self.metadata = []
