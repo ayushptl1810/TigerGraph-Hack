@@ -1,0 +1,454 @@
+[
+  {
+    "work_id": "W3033055701",
+    "type": "graph-pair",
+    "question": "One line of work uses machine learning combined with thermochemical data to screen large chemical databases and identify new energetic compounds with high heat of explosion and TNT\u2011equivalent power, while another line of work applies machine\u2011learning\u2011derived interatomic potentials to simulate the vibrational and thermal behavior of disordered solids that are difficult to model with classical force fields. How do both approaches demonstrate that machine\u2011learning models can (i) replace expensive first\u2011principles calculations for large\u2011scale materials screening and (ii) provide accurate predictions of thermal properties for complex materials, and what specific outcomes do they achieve in their respective domains?",
+    "correct_answer": "Both studies show that machine\u2011learning models can serve as efficient surrogates for costly quantum calculations. In the energetic\u2011material study, a surrogate model trained on thermochemical data predicts the heat of explosion for millions of candidates, narrowing 2732 CHNO molecules to 29 novel high\u2011performance explosives. In the amorphous\u2011solid study, neural\u2011network and Gaussian\u2011approximation potentials reproduce first\u2011principles accuracy while enabling simulations of thermal conductivity and vibrational spectra for phase\u2011change materials and amorphous carbon, which are otherwise inaccessible to ab\u202finitio methods.",
+    "source_ids": [
+      "W3033055701",
+      "W2792521034"
+    ],
+    "split": "dev"
+  },
+  {
+    "work_id": "W3216227877",
+    "type": "graph-chain",
+    "question": "One line of work uses a simple correlation of overlaid nanoindentation and compositional maps to label mechanical data for each phase in a binary alloy system, while a later study applies nanoindentation together with semi\u2011supervised clustering and supervised classification to identify hydration phases in cement containing carbon nanotubes, achieving high prediction accuracy. A recent review discusses how machine\u2011learning tasks can be descriptive, predictive, or prescriptive to accelerate identification of material parameters across experiments and simulations. How do these three studies together illustrate the evolution from straightforward data correlation to advanced machine\u2011learning\u2011driven phase identification and prediction in materials research?",
+    "correct_answer": "The first study shows that directly overlaying nanoindentation and compositional data can separate all seven phases of a Ni\u2011Ta alloy without complex statistical deconvolution, demonstrating the power of simple correlative methods for phase labeling. The second study builds on this by using nanoindentation data of cement with carbon nanotubes and applying unsupervised k\u2011means clustering followed by supervised classification, reaching 97.6% accuracy in predicting hydration phase composition, thereby illustrating a shift to machine\u2011learning\u2011based, high\u2011throughput phase identification. The review paper places these advances in a broader context, describing how machine\u2011learning approaches can be used for descriptive, predictive, and prescriptive tasks to rapidly identify material parameters and optimize properties, highlighting the trend toward data\u2011driven, scale\u2011bridging materials design.",
+    "source_ids": [
+      "W3216227877",
+      "W3013379390",
+      "W2946680784"
+    ],
+    "split": "dev"
+  },
+  {
+    "work_id": "W4393233824",
+    "type": "graph-pair",
+    "question": "One line of work uses machine learning to discover which molecular characteristics of small\u2011molecule passivation agents most strongly affect perovskite solar\u2011cell performance, while a later study applies machine learning to determine which material\u2011level properties most strongly influence both efficiency and long\u2011term stability of the cells. Considering the traits identified for passivation (dipole moment, hydrogen\u2011bond\u2011acceptor count, and HOMO\u2011LUMO gap) and the properties found to dominate efficiency and stability (bandgap for efficiency; surface roughness and grain size for stability), what combined strategy could be proposed to select small\u2011molecule passivators that both improve the cell\u2019s efficiency by more than 2% and also enhance its long\u2011term stability, and what are the highest efficiencies achieved by the two studies using this approach?",
+    "correct_answer": "A combined strategy would first screen small molecules for high dipole moment, many hydrogen\u2011bond\u2011acceptor sites, and an optimal HOMO\u2011LUMO gap to ensure strong passivation, and then choose those that, when incorporated, lead to a perovskite layer with a bandgap that maximizes efficiency while also producing a smooth surface and large grain size to promote stability. Using this dual\u2011criterion approach, the first study experimentally demonstrated three molecules that raised absolute efficiencies by more than 2%, achieving a champion efficiency of 25.41%, and the second study reported a device reaching 23.4% efficiency that retained 97.6% of its initial performance after 3288\u202fh, indicating excellent long\u2011term stability.",
+    "source_ids": [
+      "W4393233824",
+      "W4295808774"
+    ],
+    "split": "dev"
+  },
+  {
+    "work_id": "W3041717276",
+    "type": "graph-pair",
+    "question": "One study determined self\u2011consistent Coulomb interaction parameters for several layered lithium and sodium cathode oxides and showed that these parameters vary little with different layer stackings, indicating that the local chemical environment dominates the screening. Another study evaluated a recently developed density\u2011functional approximation that, without any Hubbard\u2011U correction, predicts structural, magnetic, and electrochemical properties of the same lithium\u2011based layered oxides more accurately than traditional functionals that either omit or include empirical U values. Based on these findings, what advantage does using a first\u2011principles\u2011derived U parameter provide for modeling cathode materials, and how does the performance of the newer functional without any U correction compare to traditional approaches that rely on empirical U values?",
+    "correct_answer": "The first\u2011principles\u2011derived U and J parameters give a physically grounded way to incorporate electron\u2011correlation effects, leading to systematic improvements in calculated intercalation voltages and lattice parameters for both lithium and sodium layered cathodes. The newer functional, which does not require any Hubbard\u2011U correction, nevertheless yields even better agreement with experiment for band gaps, voltages, electronic densities of states, and lattice changes than both standard functionals without U and those that add an empirical U, indicating that an accurate treatment of localized states can be achieved without resorting to empirically tuned parameters.",
+    "source_ids": [
+      "W3041717276",
+      "W2799248130"
+    ],
+    "split": "dev"
+  },
+  {
+    "work_id": "W3092718793",
+    "type": "graph-pair",
+    "question": "One line of work proposes an exploration phase that collects trajectories without rewards and then, using a new planning technique, can output a near\u2011optimal policy for any reward function with a sample complexity that grows only logarithmically with the planning horizon. Another line of work studies how an agent can, without any reward signal, efficiently learn a policy that maximizes an intrinsic objective defined only by the induced state\u2011visitation distribution, using a conditional\u2011gradient method together with a black\u2011box planner. How do these two approaches complement each other in terms of the types of objectives they can handle and the efficiency guarantees they provide?",
+    "correct_answer": "The first approach handles any externally specified reward function by first gathering a dataset that satisfies a sufficient condition for planning, and then using soft\u2011truncated planning to produce an \u03b5\u2011optimal policy; its exploration sample complexity is O(S\u00b2A/\u03b5\u00b2\u202f\u00b7\u202fpolylog(SAH/\u03b5)), scaling only logarithmically with the horizon and matching the minimax lower bound up to logs. The second approach handles intrinsically defined objectives that depend only on state\u2011visitation frequencies\u2014such as maximizing entropy\u2014by applying a conditional\u2011gradient (Frank\u2011Wolfe) algorithm that calls an approximate MDP solver, and it is provably efficient both in sample and computation in the tabular setting. Together, they show that reward\u2011free exploration can be both universally useful for arbitrary external rewards and also specialized to optimize internal coverage\u2011based goals with strong efficiency guarantees.",
+    "source_ids": [
+      "W3092718793",
+      "W2902298341"
+    ],
+    "split": "dev"
+  },
+  {
+    "work_id": "W4386735187",
+    "type": "graph-pair",
+    "question": "One study developed a closed\u2011loop workflow that uses an ensemble of machine\u2011learning models to predict the glass transition temperature of deconstructable thermosets and to quantify prediction uncertainty, achieving errors below 15\u202f\u00b0C even with only about a hundred data points. Another study introduced an active\u2011learning scheme that derives an uncertainty metric from optimal experimental design to select the most informative configurations for training neural\u2011network interatomic potentials, enabling uniformly accurate and transferable models with only a small fraction of data. How does incorporating uncertainty estimation, as described in both works, help to obtain reliable predictions when only limited training data are available?",
+    "correct_answer": "Both papers show that quantifying model uncertainty allows the algorithms to identify where the current data are insufficient and to focus new experiments or calculations on those regions. In the thermoset study, ensemble\u2011derived uncertainties guide the selection of new formulations to test, preventing overfitting and keeping prediction errors low despite the small dataset. In the interatomic\u2011potential work, the variance\u2011based uncertainty metric drives an active\u2011learning loop that adds only the most informative structures, producing accurate potentials with far fewer training points. Thus, uncertainty estimation enables efficient data acquisition and robust predictions in low\u2011data regimes.",
+    "source_ids": [
+      "W4386735187",
+      "W3128596184"
+    ],
+    "split": "dev"
+  },
+  {
+    "work_id": "W4210824432",
+    "type": "graph-chain",
+    "question": "One line of work uses transfer learning together with data augmentation to predict macroscopic concrete properties such as compressive strength and elastic modulus from mixture proportions, while another line applies semi\u2011supervised machine learning to nanoindentation data to identify cement hydration phases and assess the nanomechanical effect of carbon nanotube additives. A third study proposes a structured data\u2011management framework that records sample, method, raw data, and analysis metadata for nanoindentation experiments and makes the data searchable through ontologies. How could the predictive models for concrete\u2019s bulk mechanical properties be improved by incorporating the phase\u2011level nanomechanical information obtained with the nanoindentation\u2011ML approach, and what role would the proposed data\u2011management methodology play in enabling this integration?",
+    "correct_answer": "The transfer\u2011learning models for concrete strength and modulus rely on mixture\u2011level inputs, but adding nanomechanical phase information\u2014such as the hydration products and their stiffness identified with high\u2011accuracy (97.6\u202f%) nanoindentation\u2011ML classification\u2014provides additional, physically relevant features that can refine the predictions, especially when the target dataset is limited. The data\u2011management framework supplies a standardized metadata schema (sample, method, raw data, analysis) and ontologies that make the nanoindentation results interoperable and searchable, allowing the phase\u2011level data to be seamlessly linked to the mixture\u2011proportion datasets used in transfer learning. Consequently, the enriched feature set and the organized, reusable data infrastructure together enhance model accuracy and facilitate broader application of transfer learning to new cement formulations.",
+    "source_ids": [
+      "W4210824432",
+      "W3013379390",
+      "W2923289443"
+    ],
+    "split": "dev"
+  },
+  {
+    "work_id": "W4405887048",
+    "type": "graph-pair",
+    "question": "One line of work reviews how machine learning predicts the mechanical response of auxetic metamaterials fabricated by 3D printing or modeled with finite\u2011element methods, while a later study uses a convolutional neural network to automatically design digital composite structures that achieve a target Poisson\u2019s ratio (negative, zero, or positive) and maximal stiffness under a volume\u2011fraction constraint. Based on these abstracts, how do the two studies together illustrate the role of machine learning in both predicting and actively optimizing the mechanical performance of auxetic\u2011type metamaterials?",
+    "correct_answer": "The review shows that machine\u2011learning algorithms have been applied to large datasets of 3D\u2011printed and finite\u2011element\u2011modeled auxetic unit cells to predict their mechanical properties, such as Poisson\u2019s ratio, under various loads. Building on this predictive capability, the second paper trains a convolutional neural network on randomly generated two\u2011phase digital composites with known Poisson\u2019s ratios and stiffnesses, then uses the trained model to generate designs that minimize Poisson\u2019s ratio while meeting a volume\u2011fraction limit and to maximize stiffness for a prescribed Poisson\u2019s ratio. Together, the papers demonstrate that machine learning can first model the complex behavior of auxetic structures and then be employed in a self\u2011learning, multi\u2011objective optimization loop to create new metamaterial architectures with tailored stiffness and Poisson\u2019s ratio.",
+    "source_ids": [
+      "W4405887048",
+      "W4388979261"
+    ],
+    "split": "dev"
+  },
+  {
+    "work_id": "W4387208776",
+    "type": "graph-pair",
+    "question": "One recent overview highlights that molecular modelling, including quantum\u2011mechanical and statistical\u2011mechanical methods enhanced by machine learning, is needed to understand and design electrochemical energy materials for applications such as batteries, supercapacitors, CO2 reduction and fuel cells. A later study introduces a simple way to keep the electrode potential constant during first\u2011principles simulations of a proton\u2011discharge step on metal surfaces, showing that the method works with standard density\u2011functional calculations and reveals that a platinum surface has both a more favorable hydrogen adsorption energy and a lower intrinsic reaction barrier than gold. How does the ability to control the simulated electrode potential, as demonstrated in the second work, address the modelling challenges identified for electrochemical energy materials in the overview?",
+    "correct_answer": "The overview points out that accurate atomistic modelling of electrochemical materials is essential but difficult because the electrode potential can change during a reaction step, complicating the prediction of energetics for processes such as hydrogen evolution. The second paper solves this by adjusting the total electron count and adding a neutralizing jellium background, which keeps the work function \u2013 and thus the electrode potential \u2013 essentially fixed while the reaction proceeds. By providing a linear, low\u2011cost way to maintain a constant potential, this approach directly tackles the challenge of describing potential\u2011dependent free\u2011energy landscapes that the roadmap identifies as a key hurdle for designing better electrochemical energy devices.",
+    "source_ids": [
+      "W4387208776",
+      "W2808344366"
+    ],
+    "split": "dev"
+  },
+  {
+    "work_id": "W4387008326",
+    "type": "graph-pair",
+    "question": "One line of work examined how the doping level of the electron\u2011transport layer influences the power\u2011conversion efficiency of perovskite solar cells, finding it to be the dominant factor across three datasets. Another line of work used machine\u2011learning to relate the porosity of TiO\u2082 thin films to their refractive index and demonstrated bifacial dye\u2011sensitized cells with a maximum current of 23.42\u202fmA and an overall efficiency of 7.9\u202f%. If a researcher wanted to improve the overall efficiency of a bifacial perovskite solar cell by adjusting both the electron\u2011transport\u2011layer doping and the TiO\u2082 film properties, what combined insights do these studies provide about which parameter should be prioritized and what performance gains might be expected?",
+    "correct_answer": "The first study shows that the electron\u2011transport\u2011layer (ETL) doping accounts for up to 93.6\u202f% of the variance in perovskite cell efficiency, indicating it is the most influential factor for tuning power conversion. The second study demonstrates that optimizing TiO\u2082 film porosity, which affects its refractive index, can yield bifacial cells with a current of 23.42\u202fmA and an overall efficiency of 7.9\u202f%. Together, these results suggest that prioritizing ETL doping adjustments will have the greatest impact on efficiency, while fine\u2011tuning TiO\u2082 porosity can provide additional gains, potentially raising the bifacial cell efficiency beyond the 7.9\u202f% reported for the TiO\u2082\u2011optimized devices.",
+    "source_ids": [
+      "W4387008326",
+      "W4211256842"
+    ],
+    "split": "dev"
+  },
+  {
+    "work_id": "W3117777315",
+    "type": "graph-chain",
+    "question": "One line of work predicts the permeability of a porous concrete material by tuning a forest\u2011based model with a beetle\u2011antennae search algorithm, finding that the cement\u2011to\u2011aggregate ratio is the most influential mix\u2011design variable. Another study uses nanoindentation combined with unsupervised clustering and supervised forest models to identify hydration phases and associate them with surface colour in cement\u2011based specimens. A third investigation applies similar clustering and forest techniques to map constituent phases on mortar surfaces. How can the importance of the cement/aggregate ratio for permeability, the ability of machine\u2011learning\u2011driven nanoindentation to distinguish cement phases, and the reconstruction of mortar phase maps be jointly leveraged to design a pervious concrete mix with optimized water flow and predictable microstructural characteristics?",
+    "correct_answer": "The first paper shows that increasing the cement/aggregate ratio reduces permeability, so an optimal ratio must balance flow with strength. The second and third papers demonstrate that nanoindentation data, when clustered and fed to a random\u2011forest model, can reliably identify distinct hydration phases and map them to observable surface colours. By applying the same nanoindentation\u2011ML workflow to pervious concrete mixes, designers can verify that a chosen cement/aggregate ratio yields the desired phase distribution, ensuring that the microstructure associated with high permeability (e.g., more porous calcium\u2011silicate\u2011hydrate phases) is present. Thus, the mix can be tuned for target permeability while its internal phase composition is confirmed through ML\u2011based nanoindentation mapping.",
+    "source_ids": [
+      "W3117777315",
+      "W3013379390",
+      "W2954962605"
+    ],
+    "split": "test"
+  },
+  {
+    "work_id": "W4394683604",
+    "type": "graph-pair",
+    "question": "One line of work improves sample efficiency in de\u202fnovo molecular design by reusing oracle scores through a replay mechanism combined with data augmentation, while a later line builds on this idea by integrating an active\u2011learning component with reinforcement learning to further reduce the number of expensive oracle calls. According to the abstracts, how does the sample\u2011efficiency gain of the active\u2011learning\u2011enhanced approach compare to the replay\u2011based approach, and what types of molecular optimization tasks were each shown to excel at?",
+    "correct_answer": "The replay\u2011based method achieves a new state\u2011of\u2011the\u2011art level of sample efficiency across an exploitation benchmark, a drug\u2011discovery case that requires both exploration and exploitation, and a materials\u2011design task targeting quantum\u2011mechanical properties. The active\u2011learning\u2011enhanced reinforcement\u2011learning system, on the other hand, reports a 5\u2011 to 66\u2011fold increase in the number of high\u2011scoring hits for a fixed oracle budget and a 4\u2011 to 64\u2011fold reduction in computational time to reach a given hit count, demonstrating especially strong acceleration for multiparameter optimization using simple ligand\u2011 and structure\u2011based oracle functions. Thus, while both improve efficiency, the active\u2011learning approach yields orders\u2011of\u2011magnitude speed\u2011ups in hit generation compared with the replay\u2011based method, which was highlighted for its broad applicability across exploitation, drug\u2011discovery, and quantum\u2011property optimization tasks.",
+    "source_ids": [
+      "W4394683604",
+      "W4391660409"
+    ],
+    "split": "test"
+  },
+  {
+    "work_id": "W3117777315",
+    "type": "graph-chain",
+    "question": "One line of work combines an optimization algorithm with a tree\u2011based ensemble to predict how mix\u2011design variables affect the water permeability of a porous concrete, while another line uses nanoindentation data and machine\u2011learning classification to identify cement hydration phases and assess the influence of carbon nanotubes on nanomechanical properties. A third study proposes a structured metadata scheme for characterizing experiments such as nanoindentation. How could the metadata framework described in the third paper be used to enhance the machine\u2011learning models of the first two studies, and what specific mix\u2011design variable was found to be most important for concrete permeability?",
+    "correct_answer": "The metadata framework defines standardized records for sample, method, raw data, and analysis, which would allow the permeability dataset (mix\u2011design parameters and measured permeability) and the nanoindentation dataset (indentation curves, phase labels, and carbon\u2011nanotube content) to be stored in a consistent, searchable format. This uniform documentation would facilitate data sharing, integration, and reuse across the two machine\u2011learning pipelines, improving model training and transfer learning. According to the first study, the cement\u2011to\u2011aggregate ratio is the most significant variable influencing pervious\u2011concrete permeability.",
+    "source_ids": [
+      "W3117777315",
+      "W3013379390",
+      "W2923289443"
+    ],
+    "split": "test"
+  },
+  {
+    "work_id": "W3209056694",
+    "type": "graph-pair",
+    "question": "One study trained a transformer\u2011decoder model on next\u2011token prediction to generate drug\u2011like molecules and showed it can be conditioned on scaffold strings and property values to produce valid, unique, and novel compounds while providing interpretable saliency maps. Another study examined how the choice of chemical representation and the use of enumeration during training of a sequence\u2011to\u2011sequence heteroencoder affect the latent space, finding that enumerating the decoder inputs yields a latent space whose distances best reflect molecular similarity and improves QSAR performance, though it can increase decoding errors unless the network is made more complex. How do the conditioning capabilities of the transformer\u2011decoder approach and the representation\u2011driven latent\u2011space improvements of the heteroencoder together inform strategies for generating diverse, property\u2011controlled molecular libraries?",
+    "correct_answer": "The transformer\u2011decoder model demonstrates that conditioning on scaffold SMILES and desired property values can directly steer the generation of molecules toward specific chemical features while maintaining high validity and novelty. The heteroencoder findings show that using enumerated SMILES for the decoder creates a latent space where distances correspond closely to molecular similarity, which can be exploited to sample diverse structures around a lead. Combining these insights suggests a two\u2011step strategy: first, train a heteroencoder with decoder enumeration to obtain a chemically meaningful latent space, then use a conditional transformer\u2011decoder to sample from regions of that space that satisfy target scaffolds and property constraints, thereby producing diverse, property\u2011controlled libraries with interpretable generation pathways.",
+    "source_ids": [
+      "W3209056694",
+      "W2886791556"
+    ],
+    "split": "test"
+  },
+  {
+    "work_id": "W4289317700",
+    "type": "graph-chain",
+    "question": "One line of research reviews how machine learning can enable safe, green nanomaterial manufacturing by mapping properties and predicting bio\u2011chemical interactions, while a second study applies semi\u2011supervised machine learning to nanoindentation data to identify hydration phases and assess the effect of carbon nanotubes in cement, achieving high prediction accuracy and faster analysis than traditional methods. A third review describes how various machine\u2011learning techniques are used across the process\u2011structure\u2011property\u2011performance chain in continuum materials mechanics for tasks such as identification, prediction, and optimization. How do these three works collectively illustrate the role of machine learning in (i) accelerating high\u2011throughput material discovery and design, (ii) providing more accurate and reusable predictive models for specific material systems, and (iii) enabling scale\u2011bridging insights that support both nanomaterial safety and macroscopic performance optimization?",
+    "correct_answer": "Together, the papers show that machine learning offers high\u2011throughput computational searches that can rapidly map nanomaterial properties and predict bio\u2011chemical effects, supporting safe and circular manufacturing. They also demonstrate that semi\u2011supervised learning applied to nanoindentation data can accurately classify cement hydration phases (97.6% accuracy) and reveal the nanomechanical impact of carbon nanotubes, doing so faster and with more reusable information than traditional probability density analysis. Finally, the broader review highlights that a range of learning algorithms\u2014such as neural networks, support vector machines, decision trees, and Bayesian methods\u2014can be chosen based on the material, data type, and scale to identify key features, predict behavior, and optimize processes, thereby linking nanoscale safety insights to continuum\u2011scale performance improvements.",
+    "source_ids": [
+      "W4289317700",
+      "W3013379390",
+      "W2946680784"
+    ],
+    "split": "test"
+  },
+  {
+    "work_id": "W4406030356",
+    "type": "graph-pair",
+    "question": "One line of work introduces an interactive language model that optimizes molecules through human\u2011machine dialogue and reports leading results on both single and multiple property optimization, while another line frames molecular optimization as a translation task, using attention\u2011based sequence models and a Transformer to make small, chemist\u2011intuitive modifications that improve several ADMET properties. According to the abstracts, how do these two approaches each achieve multi\u2011property optimization, and what complementary strengths do they demonstrate?",
+    "correct_answer": "The interactive language model achieves multi\u2011property optimization by engaging experts in a dialogue, allowing iterative refinement and leveraging the model\u2019s generalizability to optimize several properties simultaneously. The translation\u2011based approach achieves multi\u2011property optimization by conditioning the input with user\u2011specified property targets and using a Transformer that makes small, intuitive modifications to the SMILES string, producing molecules that improve logD, solubility, and clearance. Together, the first method highlights the benefit of expert feedback and iterative interaction, while the second demonstrates the ability to capture chemist intuition through fine\u2011grained, data\u2011driven transformations.",
+    "source_ids": [
+      "W4406030356",
+      "W3100358278"
+    ],
+    "split": "test"
+  },
+  {
+    "work_id": "W4404627931",
+    "type": "graph-pair",
+    "question": "One paper surveys how reward engineering and shaping can be used to guide reinforcement\u2011learning agents, classifying techniques that address sparse or delayed feedback and improve learning stability. Another paper builds on this line of work by proposing an intrinsic exploration bonus that measures disagreement among an ensemble of learned reward models, arguing that this uncertainty reflects the difficulty of obtaining human preferences and can accelerate learning. How does adding such a reward\u2011uncertainty\u2011based exploration bonus complement the surveyed reward\u2011shaping approaches to improve both feedback\u2011 and sample\u2011efficiency in complex robot manipulation tasks?",
+    "correct_answer": "The survey identifies reward shaping as a way to modify the reward signal so that agents receive richer feedback, which helps mitigate sparse or delayed rewards and speeds up convergence. The second paper adds an intrinsic reward that quantifies uncertainty in the learned reward model, encouraging the agent to explore states where human feedback is ambiguous. By treating this uncertainty as an additional shaping signal, the agent receives more informative guidance in regions that are otherwise under\u2011explored, thereby reducing the amount of human feedback needed and improving sample efficiency on the robot manipulation benchmarks.",
+    "source_ids": [
+      "W4404627931",
+      "W4281800227"
+    ],
+    "split": "test"
+  },
+  {
+    "work_id": "W4280593830",
+    "type": "graph-chain",
+    "question": "One line of research uses a hybrid machine learning model that combines a metaheuristic optimizer with a tree\u2011based predictor to forecast the compressive strength of cement mixtures containing a pozzolanic additive, while a later study applies semi\u2011supervised machine learning to nanoindentation data to identify hydration phases in novel cement formulations that include carbon nanotubes. A third work proposes a structured data\u2011management framework that defines metadata categories for characterization experiments such as nanoindentation. How do these three contributions together illustrate the role of machine learning and standardized data documentation in improving the prediction, identification, and reuse of material properties for advanced cement design?",
+    "correct_answer": "The first study shows that optimizing hyperparameters with a metaheuristic algorithm and using a random\u2011forest predictor can accurately estimate compressive strength of metakaolin\u2011enhanced cement, highlighting the predictive power of machine learning for bulk material performance. The second study demonstrates that semi\u2011supervised learning applied to nanoindentation measurements can classify hydration products with high accuracy, revealing detailed nanomechanical phase information for carbon\u2011nanotube\u2011reinforced cements. The third paper provides a metadata schema (sample, method, raw data, analysis) and ontology\u2011based documentation for characterization data, enabling consistent storage and retrieval of nanoindentation results. Together, these works show that machine\u2011learning models can both predict macroscopic strength and identify microscopic phases, and that a standardized data\u2011management approach is essential for sharing and reusing the underlying experimental data across studies, thereby accelerating advanced cement material design.",
+    "source_ids": [
+      "W4280593830",
+      "W3013379390",
+      "W2923289443"
+    ],
+    "split": "test"
+  },
+  {
+    "work_id": "W3133900975",
+    "type": "graph-pair",
+    "question": "One line of work created benchmark datasets with known structural patterns to assess how well interpretation methods can recover those patterns from complex predictive models, while a later study applied a neural\u2011network interpretation technique to pinpoint substructures responsible for cytotoxicity in a large compound set. How could the benchmark approach be used to evaluate the reliability of the toxic\u2011substructure interpretation method described in the second study?",
+    "correct_answer": "The benchmark datasets provide predefined atom\u2011based or pharmacophore patterns whose ground\u2011truth locations are known, allowing quantitative metrics to measure how accurately an interpretation method retrieves them. By applying the toxic\u2011substructure interpretation method to these benchmarks, one could compute the same metrics to assess whether the method reliably identifies the correct substructures, thus validating its ability to reveal toxicophores before using it on real cytotoxicity data.",
+    "source_ids": [
+      "W3133900975",
+      "W3016297257"
+    ],
+    "split": "test"
+  },
+  {
+    "work_id": "W3205578373",
+    "type": "graph-pair",
+    "question": "One line of work builds a hierarchical screening method that first uses molecular simulation to evaluate propane/propylene separation performance of a large set of experimentally known frameworks, then trains machine\u2011learning models on structural descriptors to rapidly predict performance for additional experimental and hypothetical frameworks. Another study develops a machine\u2011learning approach to quantify similarity and chemical diversity across the entire ecosystem of synthesized and predicted frameworks, revealing biases in existing databases. How does the diversity analysis described in the second study help explain why the hierarchical screening method was able to find experimental frameworks that are both similar to and outperform the top\u2011performing frameworks identified from the initial simulation set?",
+    "correct_answer": "The diversity analysis showed that the experimentally known and predicted frameworks occupy a broad but biased region of chemical and geometric feature space, meaning many new structures are close to existing ones. Because the hierarchical screening method demonstrated that the experimental and simulated databases share close similarity in both chemical and geometric feature spaces, the machine\u2011learning models could reliably extrapolate to nearby experimental frameworks. This similarity allowed the models to identify nine experimental frameworks that, while residing in the same dense region of feature space, possess structural descriptors that give them superior propane/propylene separation performance compared to the top simulated candidates.",
+    "source_ids": [
+      "W3205578373",
+      "W3048908832"
+    ],
+    "split": "test"
+  },
+  {
+    "work_id": "W4385258252",
+    "type": "graph-pair",
+    "question": "One study created a machine\u2011learning framework that converts polyimide structures into a chemically meaningful representation, identifies the most important descriptors, and uses an artificial neural network to predict glass\u2011transition temperatures with a root\u2011mean\u2011square error of about 11\u202fK, achieving an average experimental\u2011prediction deviation of roughly 3.7\u202f% for three newly designed candidates. Another effort built a broader polymer\u2011informatics platform that gathers a large, diverse polymer dataset, develops fingerprint schemes that capture atomistic to morphological features, and trains separate models for each property (including glass\u2011transition temperature) to provide rapid predictions with uncertainty estimates. How does the specialized polyimide\u2011focused approach compare to the general polymer\u2011informatics platform in terms of prediction accuracy for glass\u2011transition temperature and computational efficiency?",
+    "correct_answer": "The polyimide\u2011focused framework achieved a root\u2011mean\u2011square error of ~11\u202fK for Tg predictions and an average experimental\u2011prediction deviation of 3.66\u202f% for the three designed candidates, matching the accuracy of traditional molecular simulations while requiring far less computational time and resources. In contrast, the general polymer\u2011informatics platform provides rapid Tg predictions across many polymer classes but does not report a specific RMSE for Tg; its emphasis is on broad applicability and uncertainty quantification rather than the ultra\u2011high accuracy demonstrated for the targeted polyimide set. Thus, the specialized approach offers higher precision for polyimide Tg prediction with greater computational efficiency for that narrow domain, whereas the broader platform trades some precision for versatility across many polymers.",
+    "source_ids": [
+      "W4385258252",
+      "W2883528235"
+    ],
+    "split": "test"
+  },
+  {
+    "work_id": "W4289317700",
+    "type": "graph-chain",
+    "question": "One line of work describes how machine learning can accelerate safe and circular nanomaterial manufacturing by predicting properties and bio\u2011chemical interactions, another demonstrates that semi\u2011supervised machine learning applied to nanoindentation data can accurately identify hydration phases and the effect of carbon nanotubes in novel cement formulations, and a third introduces a metadata\u2011rich data\u2011management framework for nanoindentation experiments that organizes sample, method, raw data and analysis information for open\u2011innovation use. How do these three contributions together illustrate a workflow that starts from high\u2011throughput predictive modeling of nanomaterials, proceeds through machine\u2011learning\u2011driven nanoindentation analysis of a specific nanocomposite, and relies on standardized data documentation to enable reuse and transfer learning across material systems?",
+    "correct_answer": "The first paper shows that AI\u2011based predictive models can rapidly explore multidimensional nanomaterial property spaces, linking chemical structure to environmental effects and supporting green, circular\u2011by\u2011design manufacturing. The second paper applies semi\u2011supervised machine learning to nanoindentation measurements, achieving 97.6% accuracy in classifying cement hydration phases and revealing how carbon nanotubes modify nanomechanical behavior, thereby providing precise structure\u2011property data for a nanocomposite. The third paper provides a metadata\u2011driven data\u2011management plan that records sample, method, raw data and analysis for nanoindentation experiments, creating ontologies and standardized formats that make the high\u2011quality data from the second study reusable for the predictive models described in the first study and for future transfer\u2011learning applications. Together, they outline a pipeline from AI\u2011guided material design, through ML\u2011enhanced experimental characterization, to interoperable data infrastructure that supports iterative improvement and cross\u2011domain reuse.",
+    "source_ids": [
+      "W4289317700",
+      "W3013379390",
+      "W2923289443"
+    ],
+    "split": "test"
+  },
+  {
+    "work_id": "W4323842603",
+    "type": "graph-pair",
+    "question": "One line of work improves molecular property prediction by first encoding SMILES strings with a sequential model and then integrating those embeddings with graph attention to highlight important atoms, while a later study introduces a trainable embedding\u2011based featurizer that treats molecules like sentences and pairs it with a simple convolutional network. Considering the reported results, which approach demonstrates particularly strong performance on multitask learning tasks, and what evidence do the abstracts give for its effectiveness?",
+    "correct_answer": "The later study that introduces the embedding\u2011based featurizer shows especially strong performance on multitask learning. Its abstract states that the combination of the new featurizer and a convolutional neural network achieves competitive results on many QSAR tasks and is \"especially effective for multitask learning.\" The earlier work focuses on high prediction accuracy and interpretability through attention fusion but does not mention multitask performance.",
+    "source_ids": [
+      "W4323842603",
+      "W2943890584"
+    ],
+    "split": "test"
+  },
+  {
+    "work_id": "W4388014267",
+    "type": "graph-pair",
+    "question": "One line of work introduces a modular deep learning framework that couples generative models, predictive models, and finite element simulations to solve a multi\u2011objective inverse design problem for random\u2011network mechanical metamaterials, achieving size\u2011agnostic designs with rare property combinations such as double auxeticity and high stiffness. Another line of work uses a variational autoencoder together with a recurrent network to encode cantilever structures into a low\u2011dimensional latent space, learn optimization trajectories within that space, and generate extremely low\u2011density designs that can be 3D printed. How does the combination of a modular inverse\u2011design framework with a latent\u2011space encoding and trajectory\u2011learning approach enable the discovery of many size\u2011independent metamaterial architectures that exhibit unprecedented combinations of mechanical properties while also allowing rapid visualization and fabrication of novel low\u2011density structures?",
+    "correct_answer": "The modular framework first uses deep generative and predictive models, validated against finite element simulations and experiments, to produce many candidate random\u2011network unit cells that meet multiple objectives, including fatigue resistance and unusual elastic responses such as double auxeticity with high stiffness. The VAE\u2011LSTM approach then maps these candidate architectures into a compact latent space, learns how design trajectories move toward optimal compliance, and can generate new structures with even lower density than those in the original dataset. By integrating the two, designers can rapidly explore a broad, size\u2011agnostic design envelope, visualize the latent relationships among architectures, and directly fabricate the resulting low\u2011density, high\u2011performance metamaterials using 3D printing.",
+    "source_ids": [
+      "W4388014267",
+      "W3213070501"
+    ],
+    "split": "test"
+  },
+  {
+    "work_id": "W4280593830",
+    "type": "graph-chain",
+    "question": "One line of work uses a hybrid optimization and ensemble learning approach to predict the compressive strength of cement mixtures containing a pozzolanic additive, another applies semi\u2011supervised clustering and supervised classification to identify hydration phases and the effect of carbon nanotubes from nanoindentation data, and a third reviews how various machine\u2011learning techniques are employed to identify, predict, or optimize material characteristics across the process\u2011structure\u2011property\u2011performance chain. How do these three studies together illustrate the expanding role of machine learning in cement\u2011based material research, specifically regarding (i) the types of machine\u2011learning models used, (ii) the way model performance is validated, and (iii) the insights gained about material variables or phases?",
+    "correct_answer": "The first study combines a firefly algorithm to tune hyperparameters with a random\u2011forest ensemble to predict compressive strength, and validates the model by comparing predicted and actual strengths for 361 samples, finding cement grade and water\u2011binder ratio most influential. The second study uses unsupervised k\u2011means clustering to label nanoindentation data and supervised machine\u2011learning classifiers to predict hydration\u2011phase composition, achieving 97.6% accuracy and showing that machine learning provides richer, faster insights than traditional probability\u2011density analysis. The third review summarizes that decision\u2011tree\u2011based methods (including random forests), support\u2011vector machines, neural networks, and Bayesian approaches are applied for descriptive, predictive, and prescriptive tasks, emphasizing that model choice depends on data type and desired knowledge, and highlighting how both experimental and simulation data can be mined to uncover fundamental material interrelations.",
+    "source_ids": [
+      "W4280593830",
+      "W3013379390",
+      "W2946680784"
+    ],
+    "split": "test"
+  },
+  {
+    "work_id": "W3121085039",
+    "type": "graph-pair",
+    "question": "One line of work proposes a fragment\u2011editing MCMC approach that iteratively modifies molecular graphs and trains a graph neural network on\u2011the\u2011fly to improve sample efficiency for discovering novel compounds that simultaneously satisfy several objectives such as bio\u2011activity, drug\u2011likeness and synthesizability. Another line of work introduces a flow\u2011based autoregressive generator that can produce chemically valid graphs, optionally using valency\u2011checking rules, and can be fine\u2011tuned with reinforcement learning to optimize chemical properties. How do these two approaches differ in their primary generation strategy, and what evidence do the authors provide that each method achieves state\u2011of\u2011the\u2011art performance on multi\u2011objective or property\u2011focused drug discovery tasks?",
+    "correct_answer": "The first approach generates candidates by repeatedly editing fragments of existing molecular graphs and uses Markov chain Monte Carlo sampling with an annealing schedule, while the second approach generates molecules directly from a flow\u2011based autoregressive model that samples nodes and edges in sequence. The authors of the fragment\u2011editing method report that it outperforms prior techniques across several multi\u2011objective benchmarks, including a setting with four simultaneous objectives, achieving the best comprehensive evaluations. The authors of the autoregressive model show that it produces 68% valid molecules without any chemical rules (100% with rules) and that, after reinforcement\u2011learning fine\u2011tuning, it attains state\u2011of\u2011the\u2011art results on both unconstrained chemical property optimization and constrained property optimization.",
+    "source_ids": [
+      "W3121085039",
+      "W2994860160"
+    ],
+    "split": "test"
+  },
+  {
+    "work_id": "W4312043350",
+    "type": "graph-pair",
+    "question": "One line of work surveys how neural networks can be used to construct full\u2011dimensional potential energy surfaces and to predict physical properties directly, while a later study introduces a revised representation of atomic environments that allows machine\u2011learning models to predict energies and forces with chemical accuracy in milliseconds. How do these two developments together enable rapid and reliable molecular dynamics simulations for chemical systems, and what specific performance metrics are reported for accuracy and speed?",
+    "correct_answer": "The overview of neural\u2011network potentials describes how trained networks can represent potential energy surfaces and even predict physical results without running explicit dynamics, highlighting recent improvements in accuracy and system\u2011size limits. The revised atomic\u2011environment representation achieves chemical\u2011accuracy energy predictions on benchmark datasets (e.g., QM7b and QM9) and force predictions on MD17 with mean absolute errors below 0.1\u202fkcal\u202fmol\u207b\u00b9 for water\u2011cluster binding energies, while delivering predictions in only a few milliseconds per atom. Together, these advances provide both the methodological foundation for neural\u2011network\u2011based potentials and a fast, accurate representation that makes large\u2011scale, reliable molecular dynamics simulations feasible.",
+    "source_ids": [
+      "W4312043350",
+      "W3003486042"
+    ],
+    "split": "test"
+  },
+  {
+    "work_id": "W3123480017",
+    "type": "graph-pair",
+    "question": "One line of work argues that deep learning for physical sciences must be enhanced with Bayesian priors, parsimonious physical constraints, and causal modeling, while another develops a physics\u2011agnostic autonomous experimentation algorithm that builds a surrogate model, quantifies uncertainty, and selects new measurements in regions of greatest uncertainty. How could the Bayesian and physically constrained modeling advocated in the first study be used to improve the surrogate\u2011based autonomous decision\u2011making described in the second study?",
+    "correct_answer": "Incorporating Bayesian priors and parsimonious physical constraints into the surrogate model would provide a more informative prior distribution for the surrogate\u2019s predictions, reducing uncertainty in regions where physical knowledge is strong. This would focus the autonomous algorithm\u2019s measurement requests on truly unknown or ambiguous areas rather than on regions already constrained by theory, thereby increasing the efficiency of data acquisition. Additionally, embedding causal relationships would allow the algorithm to predict the effect of interventions more reliably, further guiding the selection of high\u2011value experiments.",
+    "source_ids": [
+      "W3123480017",
+      "W2967096001"
+    ],
+    "split": "test"
+  },
+  {
+    "work_id": "W4382927531",
+    "type": "graph-chain",
+    "question": "One line of work reviews how machine learning combined with nanoindentation and finite\u2011element simulation can extract microstructure\u2011property relationships and aid the design of novel multi\u2011phase materials. A second study applies nanoindentation together with semi\u2011supervised and supervised machine learning to identify hydration phases and predict the effect of carbon nanotube additions in new cement formulations, achieving high classification accuracy. A third paper proposes a standardized data\u2011management framework that records sample, method, raw data and analysis metadata for nanoindentation experiments and makes the data reusable through ontologies. How does integrating the machine\u2011learning\u2011driven nanoindentation analysis described in the first two studies with the standardized data\u2011management approach of the third study enable more efficient and reliable design of advanced cement\u2011based multi\u2011phase materials?",
+    "correct_answer": "The review shows that coupling nanoindentation data with machine\u2011learning algorithms and finite\u2011element models can uncover detailed microstructure\u2011mechanical property links across scales, which is essential for designing multi\u2011phase materials. The cement study demonstrates that applying semi\u2011supervised clustering and supervised classification to nanoindentation measurements can accurately identify hydration phases and predict the influence of carbon nanotubes, providing precise structure\u2011property information for novel cement mixes. By recording these experiments using the metadata schema (sample, method, raw data, analysis) and associated ontologies proposed in the data\u2011management paper, the resulting datasets become interoperable, searchable, and reusable, allowing the machine\u2011learning models to be trained on larger, well\u2011curated data pools and to be transferred to new cement formulations. Together, this integration accelerates predictive modeling and reduces experimental trial\u2011and\u2011error, leading to faster, more reliable design of advanced cement\u2011based multi\u2011phase materials.",
+    "source_ids": [
+      "W4382927531",
+      "W3013379390",
+      "W2923289443"
+    ],
+    "split": "test"
+  },
+  {
+    "work_id": "W4313855971",
+    "type": "graph-pair",
+    "question": "One line of work demonstrated that a deep neural network interatomic potential can be trained on several metal oxides without specifying oxidation states and can accurately predict surface energies, thermal expansion, and stability over long molecular dynamics runs. Another study built a deep neural network force field for a ferroelectric oxide, showing it can reproduce elastic constants, phonon spectra, phase\u2011transition barriers, and temperature\u2011driven ferroelectric\u2011paraelectric transitions, and suggested the approach could be extended to doped or defective systems. How do these findings together indicate that deep neural network potentials can be used to model a wide range of oxide materials\u2014including different compositions, oxidation states, and structural phases\u2014while reliably capturing both thermodynamic properties and temperature\u2011dependent phase behavior?",
+    "correct_answer": "Both studies show that deep neural network interatomic potentials can be trained on oxide systems without explicit charge or oxidation\u2011state information and still predict key properties. The first work proved that such potentials can handle multiple metal oxides (Ag, Cu, Mg, Pt, Zn oxides) across various oxidation states, correctly reproducing surface energies, thermal expansion, and long\u2011time stability. The second work demonstrated that a similar neural\u2011network\u2011based force field for HfO\u2082 accurately yields elastic constants, phonon dispersions, phase\u2011transition barriers, and reproduces the experimental sequence of temperature\u2011driven ferroelectric\u2011to\u2011paraelectric transitions. Together, these results suggest that neural\u2011network potentials are versatile enough to model diverse oxide compositions, oxidation states, and polymorphs while capturing both static thermodynamic quantities and dynamic temperature\u2011dependent phase changes.",
+    "source_ids": [
+      "W4313855971",
+      "W3094858942"
+    ],
+    "split": "test"
+  },
+  {
+    "work_id": "W3216227877",
+    "type": "graph-chain",
+    "question": "How does combining a simple correlation approach that overlays nanoindentation and compositional maps to label mechanical data, the use of semi\u2011supervised machine learning to classify and predict phase composition from nanoindentation variables, and a standardized metadata framework that records sample, method, raw data, and analysis enable more reliable identification of phases and their mechanical properties in complex material systems?",
+    "correct_answer": "The correlation method directly overlays nanoindentation and EDX data, allowing each phase in a multi\u2011phase system to be labeled without complex statistical deconvolution, as demonstrated for the Ni\u2011Ta alloy. Semi\u2011supervised machine learning then uses the labeled nanoindentation variables to classify hydration phases in cement with 97.6% accuracy, showing that AI can predict phase composition from mechanical measurements more efficiently than traditional probability density analysis. Finally, a standardized metadata scheme that captures sample details, experimental method, raw data, and analysis ensures that both the correlated maps and the machine\u2011learning models are fully documented and reusable, facilitating data sharing, big\u2011data analytics, and reliable phase\u2011property relationships across different material systems.",
+    "source_ids": [
+      "W3216227877",
+      "W3013379390",
+      "W2923289443"
+    ],
+    "split": "test"
+  },
+  {
+    "work_id": "W4210824432",
+    "type": "graph-chain",
+    "question": "One line of research uses transfer learning together with data augmentation to predict macroscopic concrete properties such as compressive strength and elastic modulus, while another study applies semi\u2011supervised machine learning to nanoindentation data to identify cement hydration phases and assess the effect of carbon nanotubes, and a third review discusses how various machine\u2011learning tasks (descriptive, predictive, prescriptive) are employed across the process\u2011structure\u2011property\u2011performance chain in continuum materials mechanics. How can the transfer\u2011learning approach from the first study be leveraged, using the phase\u2011identification capabilities demonstrated in the second study, to improve predictive modeling of concrete\u2019s macroscopic mechanical properties as described in the broader context of machine\u2011learning applications reviewed in the third paper?",
+    "correct_answer": "The first study shows that transfer learning combined with data augmentation can accurately predict concrete\u2019s compressive strength and modulus when a complex source dataset is available. The second study demonstrates that semi\u2011supervised machine learning can reliably identify cement hydration phases from nanoindentation data, achieving high accuracy and providing detailed microstructural information. By using the phase\u2011identification models as a source of rich microstructural features, these features can be transferred and augmented in the predictive framework of the first study, enabling more informed predictions of macroscopic properties. This integration aligns with the third paper\u2019s overview that machine\u2011learning tasks\u2014particularly predictive models\u2014can bridge micro\u2011scale phase information to macro\u2011scale material performance, accelerating material design and optimization.",
+    "source_ids": [
+      "W4210824432",
+      "W3013379390",
+      "W2946680784"
+    ],
+    "split": "test"
+  },
+  {
+    "work_id": "W3125500898",
+    "type": "graph-pair",
+    "question": "One line of work introduces an active\u2011learning neural\u2011network ensemble to speed up local geometry optimizations for many configurations, while a later line of work combines a machine\u2011learning potential with a crystal\u2011structure prediction algorithm to accelerate searches for large boron clusters. Considering both studies, how do machine\u2011learning\u2011based acceleration techniques reduce the number of expensive quantum\u2011chemical calculations needed for geometry optimization and structure prediction, and what magnitude of speed\u2011up is reported for large cluster searches compared with conventional density\u2011functional\u2011theory\u2011only approaches?",
+    "correct_answer": "The first study shows that an ensemble of neural networks trained by active learning can replace many of the density functional theory (DFT) force evaluations during local geometry optimization, so that fewer DFT calculations are required for surfaces, adsorbates, and reaction pathways. The second study extends this idea to global structure prediction, using either a pre\u2011trained or on\u2011the\u2011fly ML potential to replace DFT during the CALYPSO search for medium\u2011 and large\u2011size boron clusters. By doing so, the total computational cost for finding the global minimum of a B84 cluster is lowered by roughly one to two orders of magnitude relative to a full DFT\u2011based search, demonstrating that ML\u2011accelerated optimization can dramatically cut the number of costly quantum\u2011chemical evaluations.",
+    "source_ids": [
+      "W3125500898",
+      "W2786079957"
+    ],
+    "split": "test"
+  },
+  {
+    "work_id": "W4392843672",
+    "type": "graph-pair",
+    "question": "One line of work reviews how machine learning techniques such as dimensionality reduction, reinforcement learning, and flow\u2011based methods are being merged with enhanced molecular dynamics to overcome the timescale limitations of traditional simulations. Another study focuses specifically on using machine learning, especially deep learning, to discover low\u2011dimensional collective variables that capture the important nonlinear dynamics of biomolecular systems and to enable more efficient enhanced sampling. How do these two bodies of work together describe the role of machine learning in addressing both the high dimensionality of molecular trajectories and the difficulty of implementing enhanced sampling methods?",
+    "correct_answer": "Both papers report that machine learning provides tools to reduce the dimensionality of the high\u2011dimensional data generated by molecular dynamics, either through general techniques such as dimensionality reduction and flow\u2011based models or by learning specific collective variables that capture the essential nonlinear motions of biomolecules. By creating low\u2011dimensional representations, ML makes it easier to design and apply enhanced\u2011sampling protocols, alleviating the need for extensive domain expertise and mitigating the timescale and computational cost challenges of conventional MD simulations.",
+    "source_ids": [
+      "W4392843672",
+      "W3011731757"
+    ],
+    "split": "test"
+  },
+  {
+    "work_id": "W3117777315",
+    "type": "graph-chain",
+    "question": "One line of research combines a nature\u2011inspired optimization algorithm with a tree\u2011based ensemble method to predict the water permeability of a porous concrete mix, identifying the cement\u2011to\u2011aggregate ratio as the most influential factor. Another study applies nanoindentation together with unsupervised clustering and supervised classification to identify hydration phases in cement that contains carbon nanotubes, achieving very high prediction accuracy and demonstrating that machine learning can replace traditional probability\u2011density analysis for phase identification. A recent review summarizes how various machine\u2011learning techniques\u2014including the tree\u2011based ensemble used in the first study\u2014are employed in continuum materials mechanics for descriptive, predictive, and prescriptive tasks such as parameter identification and performance optimization. How do these three works together illustrate the role of machine\u2011learning methods in predicting and optimizing material properties across different scales and material systems?",
+    "correct_answer": "Together, the three papers show that machine\u2011learning models can be tailored to distinct material\u2011science problems and still serve a common purpose of prediction and optimization. The first paper demonstrates that a random\u2011forest model, whose hyperparameters are efficiently tuned by a beetle\u2011antennae search algorithm, can predict the permeability of pervious concrete from mix\u2011design variables, highlighting the cement/aggregate ratio as the key driver. The second paper extends the use of machine learning to the nanoscale by coupling nanoindentation data with k\u2011means clustering and supervised classification, achieving 97.6% accuracy in identifying cement hydration phases in nanotube\u2011reinforced formulations, and proving that ML outperforms traditional probability\u2011density analysis. The review paper places these case studies in a broader context, showing that tree\u2011based methods like random forests, along with neural networks, support vector machines, and other data\u2011driven tools for descriptive, predictive, and prescriptive tasks in continuum mechanics, enabling rapid identification of material parameters, design optimization, and performance prediction across scales. Thus, the works collectively illustrate that machine\u2011learning techniques are versatile tools for linking process\u2011structure\u2011property relationships and accelerating material development from micro\u2011 to macro\u2011scale applications.",
+    "source_ids": [
+      "W3117777315",
+      "W3013379390",
+      "W2946680784"
+    ],
+    "split": "test"
+  },
+  {
+    "work_id": "W4385987103",
+    "type": "graph-pair",
+    "question": "One study used a combinatorial reactive sputtering approach together with a surface\u2011sensitive chemical analysis to identify a previously unknown wurtzite\u2011type Zn\u2011Ta\u2011N semiconductor, confirming its single\u2011phase nature and mapping its functional properties. Another perspective describes how recent experimental work has moved from intuition\u2011driven bulk synthesis to thin\u2011film and bulk methods for realizing many theoretically predicted multivalent ternary nitrides, especially those containing Zn or Mg, citing examples such as Zn\u2083MoN\u2084, Zn\u2082SbN\u2083, and Mg\u2082NbN\u2083. How does the first study\u2019s discovery of a new Zn\u2011Ta\u2011N ternary nitride illustrate the broader shift toward experimentally realizing theoretically predicted multivalent ternary nitrides described in the second paper?",
+    "correct_answer": "The first study demonstrates that high\u2011throughput combinatorial sputtering combined with Auger parameter analysis can reveal a new ternary nitride (Zn\u2082TaN\u2083) that was not identifiable by conventional X\u2011ray diffraction alone, confirming its crystal structure and chemical states. This experimental validation of a theoretically unexplored composition exemplifies the broader trend highlighted in the second paper, where researchers are increasingly using thin\u2011film synthesis and advanced characterization to bring theoretically predicted multivalent ternary nitrides\u2014such as various Zn\u2011 and Mg\u2011based compounds\u2014into reality.",
+    "source_ids": [
+      "W4385987103",
+      "W4210317979"
+    ],
+    "split": "test"
+  },
+  {
+    "work_id": "W4393346323",
+    "type": "graph-pair",
+    "question": "One line of research reviews how machine learning can be used to model both CO\u2082 capture solvents and electrochemical conversion catalysts so that a coupled capture\u2011conversion system could eventually be optimized, while another study applies machine learning together with multiscale simulations to predict the activity of thousands of surface sites on dealloyed gold nanoparticles and identify the most active sites for CO\u2082 reduction to CO. How could the machine\u2011learning approach described for predicting active sites on dealloyed gold surfaces be integrated into the broader machine\u2011learning framework for optimizing a coupled CO\u2082 capture\u2011conversion system, and what benefit would this integration provide for designing high\u2011performance electrocatalysts?",
+    "correct_answer": "The active\u2011site prediction method uses machine learning trained on quantum\u2011mechanical data to rapidly estimate the catalytic activity (a\u2011value) of every surface site on dealloyed gold nanoparticles, allowing the most active sites to be identified without exhaustive QM calculations. By incorporating these site\u2011specific activity predictions into the larger machine\u2011learning workflow that also models CO\u2082 capture solvents, one could simultaneously optimize solvent composition and catalyst surface structure to maximize overall capture\u2011to\u2011conversion efficiency. This integration would reduce the computational cost of exploring the combined design space and enable the rational design of coupled systems that achieve higher energy and cost efficiency for CO\u2082 conversion.",
+    "source_ids": [
+      "W4393346323",
+      "W2951783257"
+    ],
+    "split": "test"
+  },
+  {
+    "work_id": "W4415798295",
+    "type": "graph-pair",
+    "question": "One line of work shows that increasing the depth, width, number of molecules, labels, and pretraining diversity of graph neural networks for 2D molecular graphs leads to strong improvements on many downstream drug\u2011discovery tasks. Another line of work studies scaling from a data\u2011centric perspective and finds a power\u2011law relationship between the amount of molecular data (including different modalities and splits) and performance, and also tests several data\u2011pruning strategies. Combining these findings, how does scaling model capacity together with scaling data quantity affect molecular representation performance, and what do the pruning experiments suggest about the limits of these scaling laws?",
+    "correct_answer": "Both studies report that larger models and larger, more diverse molecular datasets consistently improve performance, following a power\u2011law scaling relationship. The first paper demonstrates that deeper and wider graph neural networks trained on massive collections of molecules achieve state\u2011of\u2011the\u2011art results on dozens of downstream tasks, while the second confirms that increasing data volume across modalities and splits yields similar gains. However, when data\u2011pruning methods are applied, performance drops, indicating that the scaling benefits rely on retaining a broad and representative sample of the data; aggressive pruning can break the observed power\u2011law trends.",
+    "source_ids": [
+      "W4415798295",
+      "W7133194803"
+    ],
+    "split": "test"
+  },
+  {
+    "work_id": "W3031363365",
+    "type": "graph-pair",
+    "question": "One line of work introduces an algorithm that explores material property space without a predefined objective, dramatically reducing the number of expensive quantum\u2011chemical calculations needed to locate out\u2011of\u2011trend compounds and experimentally confirming several top candidates. Another line of work shows that machine\u2011learning surrogate models can simultaneously predict formation enthalpies for many binary alloys with errors below a few meV per atom and relative errors under a few percent. How do these two approaches together suggest a strategy for accelerating the discovery of novel materials with desired optical or energetic properties while keeping computational costs low?",
+    "correct_answer": "The first approach demonstrates that an objective\u2011free exploration method can identify promising light\u2011absorbing molecules while requiring far fewer density functional theory calculations, as shown by the experimental verification of eight compounds. The second approach shows that surrogate machine\u2011learning models can predict alloy energies across many systems with sub\u2011meV accuracy and low relative error, eliminating the need for costly ab\u2011initio calculations. Combining them suggests using objective\u2011free exploration to propose candidate materials and then applying fast surrogate models to evaluate their energetic stability, thereby accelerating discovery of both optical and energetic materials with minimal computational expense.",
+    "source_ids": [
+      "W3031363365",
+      "W2937681869"
+    ],
+    "split": "test"
+  },
+  {
+    "work_id": "W4310603653",
+    "type": "graph-pair",
+    "question": "One line of work examined how different machine\u2011learning approaches handle molecules that are nearly identical but differ dramatically in potency, finding that methods using pre\u2011computed molecular descriptors performed better than more complex deep\u2011learning models on these challenging cases. Another line of work compared neural networks that learn representations directly from molecular graphs with those that use fixed descriptors across many public and proprietary datasets, reporting that a newly introduced graph\u2011convolutional model consistently matched or exceeded the performance of descriptor\u2011based models on general property prediction. Considering both studies, which type of model was shown to be superior for predicting activity\u2011cliff compounds, and how does that finding relate to the reported performance of graph\u2011convolutional models on broader property\u2011prediction tasks?",
+    "correct_answer": "The first study reported that machine\u2011learning approaches based on pre\u2011computed molecular descriptors outperformed more complex deep\u2011learning methods when predicting the potency of activity\u2011cliff compounds. In contrast, the second study found that a graph\u2011convolutional neural network could match or surpass the performance of descriptor\u2011based models on a wide range of property\u2011prediction tasks. Thus, while descriptor\u2011based models are currently more reliable for the specific challenge of activity cliffs, graph\u2011convolutional models show comparable or better performance on general property prediction across diverse datasets.",
+    "source_ids": [
+      "W4310603653",
+      "W2965428324"
+    ],
+    "split": "test"
+  }
+]

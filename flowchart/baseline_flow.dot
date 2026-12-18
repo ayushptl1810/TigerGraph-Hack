@@ -1,0 +1,11 @@
+digraph G {
+  graph [bgcolor="#2b2b2b", rankdir=LR, pad=0.4, nodesep=0.35, ranksep=0.45, fontname="Helvetica", labelloc=t, fontsize=26, fontcolor=white, label=<<B>Baseline LLM Pipeline Architecture</B><BR/><FONT POINT-SIZE="12" COLOR="#999999">no vector search, no reranking: lexical filter + full text straight into the prompt</FONT>>];
+  node [shape=box, style="rounded", fontname="Helvetica", fontsize=12, color="#22b8f0", fontcolor="#e8e8e8", penwidth=2, margin="0.16,0.1"];
+  edge [color="#e8e8e8", penwidth=1.6, arrowsize=0.8, fontname="Helvetica", fontsize=10, fontcolor="#bbbbbb"];
+  q   [label=<<FONT COLOR="#22b8f0">Metadata Filter</FONT><BR/>keyword match on<BR/>title and abstract<BR/>top-N papers>, color="#f0912b", shape=hexagon];
+  ft  [label=<<FONT COLOR="#22b8f0">Full-Text Fetch</FONT><BR/>open-access PDF / HTML for<BR/>the first max_full_text papers<BR/>others: title + abstract>];
+  ca  [label=<<FONT COLOR="#22b8f0">Context Assembly</FONT><BR/>PAPER i blocks<BR/>up to max_full_text papers>];
+  llm [label=<<FONT COLOR="#22b8f0">Gemini</FONT><BR/>gemini-3.5-flash-lite<BR/>answer from the papers only>];
+  out [label=<<FONT COLOR="#22b8f0">Answer + Metrics</FONT><BR/>latency, tokens, cost<BR/>LLM judge>];
+  q -> ft -> ca -> llm -> out;
+}

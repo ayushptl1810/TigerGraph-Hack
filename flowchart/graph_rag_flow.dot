@@ -1,0 +1,32 @@
+digraph G {
+  graph [bgcolor="#2b2b2b", rankdir=LR, pad=0.4, nodesep=0.35, ranksep=0.45, fontname="Helvetica",
+         label=<<B>GraphRAG Pipeline Architecture</B><BR/><FONT POINT-SIZE="12" COLOR="#999999">graph_mode off skips the graph track; legacy merges citation/topic neighbours by weighted RRF (original design)</FONT>>,
+         labelloc=t, fontsize=26, fontcolor=white];
+  node  [shape=box, style="rounded", fontname="Helvetica", fontsize=12, color="#22b8f0", fontcolor="#e8e8e8", penwidth=2, margin="0.16,0.1"];
+  edge  [color="#e8e8e8", penwidth=1.6, arrowsize=0.8, fontname="Helvetica", fontsize=10, fontcolor="#bbbbbb"];
+
+  dec [label=<<FONT COLOR="#22b8f0">Query Decomposition</FONT><BR/>gpt-oss-20b<BR/>multi-hop? sub-queries>, color="#f0912b", shape=hexagon];
+  hyb [label=<<FONT COLOR="#22b8f0">Hybrid Retrieval</FONT><BR/>Qdrant bge-large dense<BR/>+ BM25 sparse, RRF<BR/>top 50>];
+
+  subgraph cluster_graph {
+    label="Graph track (filtered)"; fontcolor="#3de0a0"; color="#3de0a0"; style="rounded,dashed"; fontsize=12;
+    nb [label=<<FONT COLOR="#3de0a0">Citation Neighbours</FONT><BR/>Neo4j: 1-hop CITES<BR/>of the top-20 seeds>, color="#3de0a0", shape=cylinder];
+    fd [label=<<FONT COLOR="#3de0a0">Filtered Dense Search</FONT><BR/>Qdrant, restricted to<BR/>neighbour ids, top 15>, color="#3de0a0"];
+    nb -> fd;
+  }
+
+  mrg [label=<<FONT COLOR="#22b8f0">Candidate Merge</FONT><BR/>top 40 hybrid<BR/>+ up to 10 graph papers>];
+  rr  [label=<<FONT COLOR="#22b8f0">Rerank + Pinning</FONT><BR/>bge-reranker-v2-m3, top 10<BR/>acronym papers kept>];
+  ctx [label=<<FONT COLOR="#22b8f0">Context Builder</FONT><BR/>full text: top 3 (2 if single-hop)<BR/>bge-small passages, slots<BR/>per sub-query>];
+  cit [label=<<FONT COLOR="#3de0a0">Citation Context</FONT><BR/>Neo4j: CITES edges<BR/>among final papers>, color="#3de0a0", shape=cylinder];
+  syn [label=<<FONT COLOR="#22b8f0">Synthesis</FONT><BR/>gpt-oss-120b (Groq)<BR/>key rotation on rate limit<BR/>answer + sources + metrics>];
+
+  dec -> hyb;
+  hyb -> mrg [label="top 40"];
+  hyb -> nb  [label="seeds"];
+  fd  -> mrg [label="graph papers"];
+  mrg -> rr -> ctx -> syn;
+  rr  -> cit [style=dashed];
+  cit -> ctx [style=dashed];
+  {rank=same; ctx; cit}
+}

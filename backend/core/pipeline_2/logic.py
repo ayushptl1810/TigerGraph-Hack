@@ -27,8 +27,10 @@ sys.path.append(str(Path(__file__).parent))
 
 from indexer import build_index
 from retriever import HybridRetriever
+from services.llm_utils import GROQ_GEN_KWARGS, require_text
 from services.metrics_service import MetricsService
 from services.paper_fetcher import PaperFetcher
+from services.timing import StageTimer
 
 load_dotenv()
 
@@ -36,8 +38,8 @@ logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
 _STORAGE_PATH = str(Path(__file__).parent / "qdrant_storage")
-_DEFAULT_MODEL = "llama-3.3-70b-versatile"
-_DECOMPOSE_MODEL = "llama-3.1-8b-instant"  # cheap classifier — no need for 70B
+_DEFAULT_MODEL = "openai/gpt-oss-120b"
+_DECOMPOSE_MODEL = "openai/gpt-oss-20b"  # cheap classifier — no need for the 120B
 
 
 @dataclass
@@ -146,9 +148,9 @@ class PipelineRAG:
                     {"role": "user", "content": query},
                 ],
                 temperature=0.0,
-                max_tokens=256,
+                **GROQ_GEN_KWARGS,
             )
-            raw = response.choices[0].message.content.strip()
+            raw = require_text(response.choices[0].message.content, "decomposition")
             # Strip markdown code fences if the LLM wraps the JSON
             raw = re.sub(r"^```(?:json)?\s*", "", raw)
             raw = re.sub(r"\s*```$", "", raw)
@@ -456,8 +458,8 @@ class PipelineRAG:
                 model=self.model_name,
                 messages=[{"role": "system", "content": system_msg}, {"role": "user", "content": f"QUERY: {query}\n\nCONTEXT:\n{full_context}"}],
                 temperature=0.1,
-                max_tokens=1024,
-                stream=True
+                stream=True,
+                **GROQ_GEN_KWARGS,
             )
             
             usage = None
@@ -466,12 +468,13 @@ class PipelineRAG:
                     token = chunk.choices[0].delta.content
                     full_answer += token
                     yield {"type": "token", "data": token}
-                if chunk.x_groq and chunk.x_groq.usage:
+                if getattr(chunk, "x_groq", None) and chunk.x_groq.usage:
                     usage = _GroqUsage(
                         prompt_token_count=chunk.x_groq.usage.prompt_tokens,
                         candidates_token_count=chunk.x_groq.usage.completion_tokens
                     )
 
+            require_text(full_answer, "generation")
             yield {"type": "status", "data": "GENERATION COMPLETE. CALCULATING BENCHMARK METRICS..."}
             stats = self.metrics.process_metrics(
                 client=None, query=query, answer=full_answer, context=full_context,
@@ -485,14 +488,8 @@ class PipelineRAG:
             logger.error(f"Pipeline 2 stream error: {e}")
             yield {"type": "error", "data": str(e)}
 
-    def run(self, query: str, ground_truth: str = None) -> dict:
-        start = time.time()
-        logger.info(f"Pipeline 2 query: {query}")
-
-        # Step 1: Query decomposition
-        decomposition = self._decompose_query(query)
-
-        # Step 2: Retrieval + Reranking
+    def _top_papers(self, query: str, decomposition: dict) -> list[dict]:
+        """Hybrid search (per sub-query when multi-hop) followed by one cross-encoder rerank."""
         if decomposition["is_multi_hop"]:
             # Parallel sub-query retrieval: each sub-query targets one required paper
             def _search_sub_query(sub_q: str) -> list[dict]:
@@ -510,17 +507,38 @@ class PipelineRAG:
             top_papers = self.retriever.rerank(query, unique_candidates, top_n=self.rerank_top_n)
 
             # Fix 4: Mandatory coverage check — ensure each sub-query has a representative paper
-            top_papers = self._ensure_sub_query_coverage(
+            return self._ensure_sub_query_coverage(
                 top_papers, decomposition["sub_queries"], top_n=self.rerank_top_n
             )
-        else:
-            candidates = self.retriever.search(query, top_k=self.retrieval_top_k)
-            top_papers = self.retriever.rerank(query, candidates, top_n=self.rerank_top_n)
+        candidates = self.retriever.search(query, top_k=self.retrieval_top_k)
+        return self.retriever.rerank(query, candidates, top_n=self.rerank_top_n)
+
+    def retrieval_only(self, query: str) -> dict:
+        """Run decomposition and retrieval without generation (cheap ablation of retrieval quality)."""
+        top_papers = self._top_papers(query, self._decompose_query(query))
+        return {
+            "sources": [p.get("title", "") for p in top_papers],
+            "source_ids": [p.get("paper_id", "") for p in top_papers],
+        }
+
+    def run(self, query: str, ground_truth: str = None) -> dict:
+        start = time.time()
+        timer = StageTimer()
+        logger.info(f"Pipeline 2 query: {query}")
+
+        # Step 1: Query decomposition
+        decomposition = self._decompose_query(query)
+        timer.mark("decompose")
+
+        # Step 2: Retrieval + Reranking
+        top_papers = self._top_papers(query, decomposition)
+        timer.mark("retrieve")
 
         # Step 3: Context assembly — single-hop gets 2 full-text papers (less noise),
         # multi-hop gets 3 (needs evidence from multiple sources)
         max_ft = self.max_full_text if decomposition["is_multi_hop"] else min(2, self.max_full_text)
         full_context, abstracts, full_text_titles = self._build_context(top_papers, query, max_full_text=max_ft)
+        timer.mark("context")
 
         # Step 4: LLM Synthesis
         system_msg = (
@@ -550,10 +568,11 @@ class PipelineRAG:
                     {"role": "user", "content": user_msg},
                 ],
                 temperature=0.1,
-                max_tokens=1024,
+                **GROQ_GEN_KWARGS,
             )
 
-            answer = response.choices[0].message.content
+            answer = require_text(response.choices[0].message.content, "generation")
+            timer.mark("generate")
             usage = _GroqUsage(
                 prompt_token_count=response.usage.prompt_tokens,
                 candidates_token_count=response.usage.completion_tokens,
@@ -570,11 +589,14 @@ class PipelineRAG:
                 ground_truth=ground_truth,
                 model_name=self.model_name
             )
+            timer.mark("metrics")
 
             return {
                 "answer": answer,
                 "sources": [p.get("title", "") for p in top_papers],
+                "source_ids": [p.get("paper_id", "") for p in top_papers],
                 "metrics": stats,
+                "timings": timer.seconds,
                 "selected_papers": full_text_titles,
                 "query_decomposition": decomposition,
             }

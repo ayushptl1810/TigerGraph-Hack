@@ -1,0 +1,14 @@
+digraph G {
+  graph [bgcolor="#2b2b2b", rankdir=LR, pad=0.4, nodesep=0.35, ranksep=0.45, fontname="Helvetica", labelloc=t, fontsize=26, fontcolor=white, label=<<B>Hybrid RAG Pipeline Architecture</B><BR/><FONT POINT-SIZE="12" COLOR="#999999">dense + sparse retrieval, cross-encoder reranking, passage-level context</FONT>>];
+  node [shape=box, style="rounded", fontname="Helvetica", fontsize=12, color="#22b8f0", fontcolor="#e8e8e8", penwidth=2, margin="0.16,0.1"];
+  edge [color="#e8e8e8", penwidth=1.6, arrowsize=0.8, fontname="Helvetica", fontsize=10, fontcolor="#bbbbbb"];
+  dec [label=<<FONT COLOR="#22b8f0">Query Decomposition</FONT><BR/>gpt-oss-20b<BR/>multi-hop? sub-queries>, color="#f0912b", shape=hexagon];
+  sh  [label=<<FONT COLOR="#22b8f0">Single-hop Search</FONT><BR/>Qdrant bge-large dense<BR/>+ BM25 sparse, RRF<BR/>top 50>];
+  mh  [label=<<FONT COLOR="#22b8f0">Multi-hop Search</FONT><BR/>one threaded search per<BR/>sub-query, merged>];
+  rr  [label=<<FONT COLOR="#22b8f0">Rerank + Coverage</FONT><BR/>bge-reranker-v2-m3, top 10<BR/>every sub-query keeps a paper>];
+  ft  [label=<<FONT COLOR="#22b8f0">Full-Text Fetch</FONT><BR/>top 3 papers (top 2 if<BR/>single-hop), parallel<BR/>others: abstract only>];
+  pe  [label=<<FONT COLOR="#22b8f0">Passage Extraction</FONT><BR/>~600-char passages<BR/>bge-large top 30, then<BR/>reranker top-k<BR/>intro passage always kept>];
+  syn [label=<<FONT COLOR="#22b8f0">Synthesis</FONT><BR/>gpt-oss-120b (Groq)<BR/>key rotation on rate limit<BR/>answer + sources + metrics>];
+  dec -> sh [label="single"]; dec -> mh [label="multi"];
+  sh -> rr; mh -> rr; rr -> ft -> pe -> syn;
+}

@@ -1,0 +1,784 @@
+{
+  "detailed_results": {
+    "p2": [
+      {
+        "question_number": 11,
+        "question": "In the survey of graph\u2011learning approaches for de\u202fnovo drug design, what kind of building blocks does the cited hierarchical generation work employ?",
+        "type": "rel-pair",
+        "answer": "structural motifs as building blocks",
+        "judge": "PASS",
+        "bert_score": null,
+        "latency": 126.66,
+        "cost": 0.0030179,
+        "tokens": 5090,
+        "timings": {
+          "decompose": 1.448,
+          "retrieve": 16.925,
+          "context": 106.981,
+          "generate": 0.679,
+          "metrics": 0.623
+        },
+        "source_recall": 1.0
+      },
+      {
+        "question_number": 12,
+        "question": "In the context of few-shot transfer learning, which matrix identity do the authors of the cited work use to turn the small number of examples into an advantage?",
+        "type": "rel-pair",
+        "answer": "Woodbury identity",
+        "judge": "FAIL",
+        "bert_score": null,
+        "latency": 62.93,
+        "cost": 0.0028672699999999995,
+        "tokens": 4853,
+        "timings": {
+          "decompose": 0.189,
+          "retrieve": 9.144,
+          "context": 52.937,
+          "generate": 0.433,
+          "metrics": 0.229
+        },
+        "source_recall": 1.0
+      },
+      {
+        "question_number": 13,
+        "question": "In the earlier work on predicting emission wavelengths, which regression method was combined with a random forest model?",
+        "type": "rel-pair",
+        "answer": "Lasso regression.",
+        "judge": "FAIL",
+        "bert_score": null,
+        "latency": 40.34,
+        "cost": 0.00261547,
+        "tokens": 4413,
+        "timings": {
+          "decompose": 0.159,
+          "retrieve": 9.494,
+          "context": 29.913,
+          "generate": 0.533,
+          "metrics": 0.246
+        },
+        "source_recall": 0.5
+      },
+      {
+        "question_number": 14,
+        "question": "In the context of scalable crystal structure relaxation, what magnitude of speedup does the cited work report for simulating molecular spectra?",
+        "type": "rel-pair",
+        "answer": "4\u20115\u202forders of magnitude.",
+        "judge": "FAIL",
+        "bert_score": null,
+        "latency": 78.03,
+        "cost": 0.0031478799999999996,
+        "tokens": 5312,
+        "timings": {
+          "decompose": 0.153,
+          "retrieve": 12.174,
+          "context": 65.027,
+          "generate": 0.533,
+          "metrics": 0.14
+        },
+        "source_recall": 1.0
+      },
+      {
+        "question_number": 15,
+        "question": "Regarding exceptional materials discovery, what specific role does machine learning play in closed-loop experiments according to the cited earlier work?",
+        "type": "rel-pair",
+        "answer": "Machine learning provides the \u201coptimal experiment design\u201d engine that drives closed\u2011loop experiments: an active\u2011learning (adaptive design) loop that autonomously defines hypotheses, selects synthesis and characterization conditions, and updates the model with each new measurement. In the cited work this ML\u2011driven loop (implemented as the Closed\u2011loop Autonomous System for Materials Exploration and Optimization, CAMEO) iteratively proposes experiments, performs rapid phase\u2011mapping and property\u2011optimization measurements, and feeds the results back to refine predictions, thereby enabling faster discovery of novel phases and targeted material properties.",
+        "judge": "FAIL",
+        "bert_score": null,
+        "latency": 53.47,
+        "cost": 0.0027910800000000005,
+        "tokens": 4672,
+        "timings": {
+          "decompose": 0.157,
+          "retrieve": 8.578,
+          "context": 43.377,
+          "generate": 1.123,
+          "metrics": 0.238
+        },
+        "source_recall": 1.0
+      },
+      {
+        "question_number": 16,
+        "question": "In the machine\u2011learning\u2011driven Fe\u2011Ni\u2011Cr\u2011Al alloy design, what does the earlier ab initio study say about whether high entropy guarantees sluggish diffusion?",
+        "type": "rel-chain",
+        "answer": "High entropy itself is not a guarantee for the sluggishness of diffusion.",
+        "judge": "FAIL",
+        "bert_score": null,
+        "latency": 12.14,
+        "cost": 0.0011711,
+        "tokens": 1970,
+        "timings": {
+          "decompose": 0.159,
+          "retrieve": 8.105,
+          "context": 3.109,
+          "generate": 0.607,
+          "metrics": 0.161
+        },
+        "source_recall": 0.3333333333333333
+      },
+      {
+        "question_number": 17,
+        "question": "When designing metamaterials for specific strain\u2011dependent Poisson\u2019s ratios, what fidelity did the cited earlier work report between target and experimentally measured stress\u2011strain curves?",
+        "type": "rel-pair",
+        "answer": "nearly\u202f90%\u202ffidelity between target and experimentally measured stress\u2011strain curves.",
+        "judge": "FAIL",
+        "bert_score": null,
+        "latency": 52.31,
+        "cost": 0.0034023,
+        "tokens": 5750,
+        "timings": {
+          "decompose": 0.157,
+          "retrieve": 10.084,
+          "context": 40.735,
+          "generate": 0.604,
+          "metrics": 0.734
+        },
+        "source_recall": 1.0
+      },
+      {
+        "question_number": 18,
+        "question": "What algorithm introduced in the earlier work moves the model initialization toward the trained weights of sampled tasks?",
+        "type": "rel-chain",
+        "answer": "Reptile",
+        "judge": "FAIL",
+        "bert_score": null,
+        "latency": 76.32,
+        "cost": 0.0032112399999999998,
+        "tokens": 5436,
+        "timings": {
+          "decompose": 1.199,
+          "retrieve": 7.879,
+          "context": 66.538,
+          "generate": 0.556,
+          "metrics": 0.152
+        },
+        "source_recall": 0.3333333333333333
+      },
+      {
+        "question_number": 19,
+        "question": "In the context of curriculum learning for de novo molecular design, which neural network architecture was employed in the earlier work to generate chemically feasible SMILES strings?",
+        "type": "rel-pair",
+        "answer": "stack-augmented memory network",
+        "judge": "FAIL",
+        "bert_score": null,
+        "latency": 12.74,
+        "cost": 0.0020598599999999997,
+        "tokens": 3474,
+        "timings": {
+          "decompose": 0.16,
+          "retrieve": 9.917,
+          "context": 2.026,
+          "generate": 0.483,
+          "metrics": 0.155
+        },
+        "source_recall": 0.5
+      },
+      {
+        "question_number": 20,
+        "question": "What algorithm introduced in the earlier work moves the model initialization toward the trained weights of each sampled task?",
+        "type": "rel-chain",
+        "answer": "Reptile",
+        "judge": "FAIL",
+        "bert_score": null,
+        "latency": 72.62,
+        "cost": 0.0031911799999999996,
+        "tokens": 5402,
+        "timings": {
+          "decompose": 0.157,
+          "retrieve": 7.496,
+          "context": 64.294,
+          "generate": 0.537,
+          "metrics": 0.139
+        },
+        "source_recall": 0.3333333333333333
+      },
+      {
+        "question_number": 21,
+        "question": "In the context of few-shot learning with meta-learned confidence, what specific module does the cited earlier work introduce to exploit the manifold structure of the data?",
+        "type": "rel-pair",
+        "answer": "graph construction module",
+        "judge": "FAIL",
+        "bert_score": null,
+        "latency": 67.45,
+        "cost": 0.00292154,
+        "tokens": 4926,
+        "timings": {
+          "decompose": 0.167,
+          "retrieve": 9.692,
+          "context": 56.534,
+          "generate": 0.75,
+          "metrics": 0.31
+        },
+        "source_recall": 1.0
+      },
+      {
+        "question_number": 22,
+        "question": "In machine learning for small\u2011molecule property prediction, what median R\u00b2 increase did the later study report over the traditional Cubist benchmark?",
+        "type": "rel-pair",
+        "answer": "median R\u00b2 increase of 0.07 over the Cubist benchmark",
+        "judge": "FAIL",
+        "bert_score": null,
+        "latency": 121.36,
+        "cost": 0.0031234299999999995,
+        "tokens": 5237,
+        "timings": {
+          "decompose": 0.144,
+          "retrieve": 12.828,
+          "context": 106.865,
+          "generate": 1.075,
+          "metrics": 0.447
+        },
+        "source_recall": 1.0
+      },
+      {
+        "question_number": 23,
+        "question": "In the context of identifying crystal structures from powder diffraction, what unique ability does the VAE described in the cited work provide?",
+        "type": "rel-pair",
+        "answer": "uniquely effective at knowing what it doesn\u2019t know, rapidly identifying novel phases and mixtures.",
+        "judge": "PASS",
+        "bert_score": null,
+        "latency": 83.23,
+        "cost": 0.00293923,
+        "tokens": 4957,
+        "timings": {
+          "decompose": 0.147,
+          "retrieve": 10.095,
+          "context": 71.098,
+          "generate": 1.297,
+          "metrics": 0.596
+        },
+        "source_recall": 1.0
+      },
+      {
+        "question_number": 24,
+        "question": "What is the total number of data records in the auto-generated battery materials database referenced by the earlier work?",
+        "type": "rel-pair",
+        "answer": "292,313 data records",
+        "judge": "FAIL",
+        "bert_score": null,
+        "latency": 69.06,
+        "cost": 0.00281248,
+        "tokens": 4752,
+        "timings": {
+          "decompose": 0.17,
+          "retrieve": 9.021,
+          "context": 58.818,
+          "generate": 0.821,
+          "metrics": 0.228
+        },
+        "source_recall": 0.5
+      },
+      {
+        "question_number": 25,
+        "question": "In the machine\u2011learning\u2011designed Fe\u2011Ni\u2011Cr\u2011Al alloy study, what is the reported average relative standard deviation of the five soft\u2011constrained algorithms at three times the maximum experimental creep rupture time?",
+        "type": "rel-chain",
+        "answer": "average relative standard deviation of the five SCMLAs is less than 2.5% at three times the maximum experimental creep rupture time",
+        "judge": "FAIL",
+        "bert_score": null,
+        "latency": 50.06,
+        "cost": 0.00252734,
+        "tokens": 4266,
+        "timings": {
+          "decompose": 0.138,
+          "retrieve": 11.778,
+          "context": 31.03,
+          "generate": 6.914,
+          "metrics": 0.203
+        },
+        "source_recall": 0.6666666666666666
+      },
+      {
+        "question_number": 27,
+        "question": "Regarding transformers learning functions in-context, what algorithm introduced in the earlier work updates the model initialization by moving it toward the weights obtained after training on a sampled task?",
+        "type": "rel-chain",
+        "answer": "Reptile",
+        "judge": "FAIL",
+        "bert_score": null,
+        "latency": 110.63,
+        "cost": 0.0030693999999999995,
+        "tokens": 5180,
+        "timings": {
+          "decompose": 0.151,
+          "retrieve": 10.272,
+          "context": 97.737,
+          "generate": 1.652,
+          "metrics": 0.817
+        },
+        "source_recall": 0.6666666666666666
+      },
+      {
+        "question_number": 28,
+        "question": "Regarding the disorder\u2011tunable semiconductors discussed, what is the computed metastability energy (in meV per atom) of the rocksalt\u2011type phase relative to the wurtzite ground state?",
+        "type": "rel-pair",
+        "answer": ">70\u202fmeV\u202f/\u202fatom",
+        "judge": "FAIL",
+        "bert_score": null,
+        "latency": 46.97,
+        "cost": 0.0028049100000000003,
+        "tokens": 4729,
+        "timings": {
+          "decompose": 0.151,
+          "retrieve": 13.74,
+          "context": 31.905,
+          "generate": 1.032,
+          "metrics": 0.144
+        },
+        "source_recall": 0.5
+      },
+      {
+        "question_number": 29,
+        "question": "In the context of machine\u2011learning\u2011guided material and process design, what specific challenge to data\u2011driven materials science is highlighted in the later work?",
+        "type": "rel-chain",
+        "answer": "The later work highlights that the two identification problems\u2014material design (identifying near\u2011optimal microstructures) and process design (finding an optimal processing path)\u2014are \u201ctypically ill\u2011posed,\u201d posing a significant challenge for solution approaches.",
+        "judge": "FAIL",
+        "bert_score": null,
+        "latency": 69.27,
+        "cost": 0.00215855,
+        "tokens": 3625,
+        "timings": {
+          "decompose": 0.158,
+          "retrieve": 9.462,
+          "context": 58.311,
+          "generate": 1.183,
+          "metrics": 0.157
+        },
+        "source_recall": 0.3333333333333333
+      },
+      {
+        "question_number": 30,
+        "question": "Regarding hybrid organic\u2013inorganic perovskites, how many double perovskite oxide compositions does the cited earlier work predict to be likely stable?",
+        "type": "rel-pair",
+        "answer": "437,828 double perovskite oxide compositions are predicted to be likely stable.",
+        "judge": "FAIL",
+        "bert_score": null,
+        "latency": 161.93,
+        "cost": 0.00390701,
+        "tokens": 6599,
+        "timings": {
+          "decompose": 0.213,
+          "retrieve": 12.652,
+          "context": 145.361,
+          "generate": 2.546,
+          "metrics": 1.159
+        },
+        "source_recall": 0.5
+      }
+    ],
+    "filtered": [
+      {
+        "question_number": 11,
+        "question": "In the survey of graph\u2011learning approaches for de\u202fnovo drug design, what kind of building blocks does the cited hierarchical generation work employ?",
+        "type": "rel-pair",
+        "answer": "significantly larger and more flexible graph motifs as basic building blocks.",
+        "judge": "FAIL",
+        "bert_score": null,
+        "latency": 19.6,
+        "cost": 0.0026965899999999996,
+        "tokens": 4541,
+        "timings": {
+          "decompose": 0.596,
+          "retrieve": 2.953,
+          "rerank": 6.879,
+          "citations": 0.197,
+          "context": 7.706,
+          "generate": 1.028,
+          "metrics": 0.244
+        },
+        "source_recall": 1.0
+      },
+      {
+        "question_number": 12,
+        "question": "In the context of few-shot transfer learning, which matrix identity do the authors of the cited work use to turn the small number of examples into an advantage?",
+        "type": "rel-pair",
+        "answer": "Woodbury identity",
+        "judge": "FAIL",
+        "bert_score": null,
+        "latency": 17.19,
+        "cost": 0.0029799599999999994,
+        "tokens": 5044,
+        "timings": {
+          "decompose": 0.2,
+          "retrieve": 2.528,
+          "rerank": 8.761,
+          "citations": 0.202,
+          "context": 4.576,
+          "generate": 0.693,
+          "metrics": 0.233
+        },
+        "source_recall": 1.0
+      },
+      {
+        "question_number": 13,
+        "question": "In the earlier work on predicting emission wavelengths, which regression method was combined with a random forest model?",
+        "type": "rel-pair",
+        "answer": "Lasso regression.",
+        "judge": "FAIL",
+        "bert_score": null,
+        "latency": 20.68,
+        "cost": 0.00245735,
+        "tokens": 4145,
+        "timings": {
+          "decompose": 0.158,
+          "retrieve": 1.491,
+          "rerank": 9.386,
+          "citations": 0.141,
+          "context": 8.71,
+          "generate": 0.639,
+          "metrics": 0.158
+        },
+        "source_recall": 0.5
+      },
+      {
+        "question_number": 14,
+        "question": "In the context of scalable crystal structure relaxation, what magnitude of speedup does the cited work report for simulating molecular spectra?",
+        "type": "rel-pair",
+        "answer": "4\u20115 orders of magnitude speedup.",
+        "judge": "FAIL",
+        "bert_score": null,
+        "latency": 19.87,
+        "cost": 0.0031067399999999998,
+        "tokens": 5246,
+        "timings": {
+          "decompose": 0.176,
+          "retrieve": 2.722,
+          "rerank": 10.131,
+          "citations": 0.778,
+          "context": 5.276,
+          "generate": 0.574,
+          "metrics": 0.212
+        },
+        "source_recall": 1.0
+      },
+      {
+        "question_number": 15,
+        "question": "Regarding exceptional materials discovery, what specific role does machine learning play in closed-loop experiments according to the cited earlier work?",
+        "type": "rel-pair",
+        "answer": "Machine learning serves as the decision\u2011making engine that continuously proposes, evaluates, and refines experiments in real time: it uses active\u2011learning (Bayesian) models to \u201cadvise\u201d the next experiment, directs autonomous synthesis and characterization equipment, incorporates the newly measured results back into the model, and iterates this loop to rapidly explore vast composition\u2011process\u2011property spaces, thereby doubling discovery success rates and enabling autonomous identification of promising superconductors and other advanced materials.",
+        "judge": "FAIL",
+        "bert_score": null,
+        "latency": 18.37,
+        "cost": 0.00279965,
+        "tokens": 4695,
+        "timings": {
+          "decompose": 1.169,
+          "retrieve": 1.296,
+          "rerank": 8.028,
+          "citations": 0.146,
+          "context": 6.516,
+          "generate": 0.969,
+          "metrics": 0.243
+        },
+        "source_recall": 1.0
+      },
+      {
+        "question_number": 16,
+        "question": "In the machine\u2011learning\u2011driven Fe\u2011Ni\u2011Cr\u2011Al alloy design, what does the earlier ab initio study say about whether high entropy guarantees sluggish diffusion?",
+        "type": "rel-chain",
+        "answer": "High entropy itself is not a guarantee for the sluggishness of diffusion.",
+        "judge": "FAIL",
+        "bert_score": null,
+        "latency": 12.06,
+        "cost": 0.0013601,
+        "tokens": 2290,
+        "timings": {
+          "decompose": 0.159,
+          "retrieve": 2.256,
+          "rerank": 5.705,
+          "citations": 0.179,
+          "context": 3.028,
+          "generate": 0.564,
+          "metrics": 0.167
+        },
+        "source_recall": 0.3333333333333333
+      },
+      {
+        "question_number": 17,
+        "question": "When designing metamaterials for specific strain\u2011dependent Poisson\u2019s ratios, what fidelity did the cited earlier work report between target and experimentally measured stress\u2011strain curves?",
+        "type": "rel-pair",
+        "answer": "NRMSE\u202f=\u202f0.0371\u202f\u2013\u202f0.1327.",
+        "judge": "FAIL",
+        "bert_score": null,
+        "latency": 18.17,
+        "cost": 0.00291678,
+        "tokens": 4922,
+        "timings": {
+          "decompose": 0.151,
+          "retrieve": 1.352,
+          "rerank": 9.932,
+          "citations": 0.211,
+          "context": 5.767,
+          "generate": 0.61,
+          "metrics": 0.151
+        },
+        "source_recall": 1.0
+      },
+      {
+        "question_number": 18,
+        "question": "What algorithm introduced in the earlier work moves the model initialization toward the trained weights of sampled tasks?",
+        "type": "rel-chain",
+        "answer": "Reptile",
+        "judge": "FAIL",
+        "bert_score": null,
+        "latency": 14.95,
+        "cost": 0.00331803,
+        "tokens": 5617,
+        "timings": {
+          "decompose": 0.155,
+          "retrieve": 1.17,
+          "rerank": 7.294,
+          "citations": 0.177,
+          "context": 5.048,
+          "generate": 0.891,
+          "metrics": 0.214
+        },
+        "source_recall": 0.3333333333333333
+      },
+      {
+        "question_number": 19,
+        "question": "In the context of curriculum learning for de novo molecular design, which neural network architecture was employed in the earlier work to generate chemically feasible SMILES strings?",
+        "type": "rel-pair",
+        "answer": "stack-augmented memory network",
+        "judge": "FAIL",
+        "bert_score": null,
+        "latency": 19.32,
+        "cost": 0.00204049,
+        "tokens": 3431,
+        "timings": {
+          "decompose": 0.15,
+          "retrieve": 7.371,
+          "rerank": 8.751,
+          "citations": 0.152,
+          "context": 1.903,
+          "generate": 0.765,
+          "metrics": 0.226
+        },
+        "source_recall": 0.5
+      },
+      {
+        "question_number": 20,
+        "question": "What algorithm introduced in the earlier work moves the model initialization toward the trained weights of each sampled task?",
+        "type": "rel-chain",
+        "answer": "Reptile",
+        "judge": "FAIL",
+        "bert_score": null,
+        "latency": 16.98,
+        "cost": 0.00326257,
+        "tokens": 5523,
+        "timings": {
+          "decompose": 0.217,
+          "retrieve": 1.271,
+          "rerank": 8.428,
+          "citations": 0.276,
+          "context": 5.633,
+          "generate": 0.92,
+          "metrics": 0.235
+        },
+        "source_recall": 0.3333333333333333
+      },
+      {
+        "question_number": 21,
+        "question": "In the context of few-shot learning with meta-learned confidence, what specific module does the cited earlier work introduce to exploit the manifold structure of the data?",
+        "type": "rel-pair",
+        "answer": "graph construction module",
+        "judge": "FAIL",
+        "bert_score": null,
+        "latency": 17.73,
+        "cost": 0.0031066899999999996,
+        "tokens": 5251,
+        "timings": {
+          "decompose": 0.338,
+          "retrieve": 1.69,
+          "rerank": 8.166,
+          "citations": 0.142,
+          "context": 6.381,
+          "generate": 0.722,
+          "metrics": 0.294
+        },
+        "source_recall": 1.0
+      },
+      {
+        "question_number": 22,
+        "question": "In machine learning for small\u2011molecule property prediction, what median R\u00b2 increase did the later study report over the traditional Cubist benchmark?",
+        "type": "rel-pair",
+        "answer": "median R\u00b2 increase of 0.0",
+        "judge": "FAIL",
+        "bert_score": null,
+        "latency": 17.52,
+        "cost": 0.0029517399999999996,
+        "tokens": 4946,
+        "timings": {
+          "decompose": 0.145,
+          "retrieve": 2.366,
+          "rerank": 9.473,
+          "citations": 0.219,
+          "context": 4.32,
+          "generate": 0.836,
+          "metrics": 0.16
+        },
+        "source_recall": 1.0
+      },
+      {
+        "question_number": 23,
+        "question": "In the context of identifying crystal structures from powder diffraction, what unique ability does the VAE described in the cited work provide?",
+        "type": "rel-pair",
+        "answer": "The VAE uniquely enables detection of unknown phases or phase mixtures by producing an increased reconstruction error when the input XRD pattern does not match the learned conditional (chemical composition) prior, thereby flagging suspicious or novel data.",
+        "judge": "FAIL",
+        "bert_score": null,
+        "latency": 22.14,
+        "cost": 0.00340562,
+        "tokens": 5738,
+        "timings": {
+          "decompose": 0.53,
+          "retrieve": 3.326,
+          "rerank": 11.2,
+          "citations": 0.319,
+          "context": 5.694,
+          "generate": 0.9,
+          "metrics": 0.171
+        },
+        "source_recall": 1.0
+      },
+      {
+        "question_number": 24,
+        "question": "What is the total number of data records in the auto-generated battery materials database referenced by the earlier work?",
+        "type": "rel-pair",
+        "answer": "292,313 data records.",
+        "judge": "FAIL",
+        "bert_score": null,
+        "latency": 21.13,
+        "cost": 0.0033609699999999996,
+        "tokens": 5683,
+        "timings": {
+          "decompose": 0.147,
+          "retrieve": 2.419,
+          "rerank": 8.491,
+          "citations": 0.144,
+          "context": 9.025,
+          "generate": 0.755,
+          "metrics": 0.154
+        },
+        "source_recall": 0.5
+      },
+      {
+        "question_number": 25,
+        "question": "In the machine\u2011learning\u2011designed Fe\u2011Ni\u2011Cr\u2011Al alloy study, what is the reported average relative standard deviation of the five soft\u2011constrained algorithms at three times the maximum experimental creep rupture time?",
+        "type": "rel-chain",
+        "answer": "less than\u202f2.5\u202f% at three times the maximum experimental creep rupture time",
+        "judge": "FAIL",
+        "bert_score": null,
+        "latency": 14.77,
+        "cost": 0.0024882199999999998,
+        "tokens": 4198,
+        "timings": {
+          "decompose": 0.147,
+          "retrieve": 1.275,
+          "rerank": 7.926,
+          "citations": 0.186,
+          "context": 4.371,
+          "generate": 0.628,
+          "metrics": 0.239
+        },
+        "source_recall": 0.3333333333333333
+      },
+      {
+        "question_number": 27,
+        "question": "Regarding transformers learning functions in-context, what algorithm introduced in the earlier work updates the model initialization by moving it toward the weights obtained after training on a sampled task?",
+        "type": "rel-chain",
+        "answer": "Reptile",
+        "judge": "FAIL",
+        "bert_score": null,
+        "latency": 19.42,
+        "cost": 0.0035705100000000003,
+        "tokens": 6029,
+        "timings": {
+          "decompose": 0.126,
+          "retrieve": 1.548,
+          "rerank": 11.608,
+          "citations": 0.314,
+          "context": 4.797,
+          "generate": 0.803,
+          "metrics": 0.226
+        },
+        "source_recall": 0.6666666666666666
+      },
+      {
+        "question_number": 28,
+        "question": "Regarding the disorder\u2011tunable semiconductors discussed, what is the computed metastability energy (in meV per atom) of the rocksalt\u2011type phase relative to the wurtzite ground state?",
+        "type": "rel-pair",
+        "answer": ">70\u202fmeV/atom",
+        "judge": "FAIL",
+        "bert_score": null,
+        "latency": 23.37,
+        "cost": 0.00287942,
+        "tokens": 4858,
+        "timings": {
+          "decompose": 0.213,
+          "retrieve": 1.709,
+          "rerank": 12.558,
+          "citations": 0.275,
+          "context": 7.791,
+          "generate": 0.666,
+          "metrics": 0.156
+        },
+        "source_recall": 0.5
+      },
+      {
+        "question_number": 29,
+        "question": "In the context of machine\u2011learning\u2011guided material and process design, what specific challenge to data\u2011driven materials science is highlighted in the later work?",
+        "type": "rel-chain",
+        "answer": "relevance, completeness, standardization, acceptance, longevity",
+        "judge": "FAIL",
+        "bert_score": null,
+        "latency": 14.23,
+        "cost": 0.00231399,
+        "tokens": 3901,
+        "timings": {
+          "decompose": 0.142,
+          "retrieve": 1.46,
+          "rerank": 7.32,
+          "citations": 0.142,
+          "context": 4.495,
+          "generate": 0.479,
+          "metrics": 0.195
+        },
+        "source_recall": 0.6666666666666666
+      },
+      {
+        "question_number": 30,
+        "question": "Regarding hybrid organic\u2013inorganic perovskites, how many double perovskite oxide compositions does the cited earlier work predict to be likely stable?",
+        "type": "rel-pair",
+        "answer": "437,828 double perovskite oxide compositions are predicted to be likely stable.",
+        "judge": "PASS",
+        "bert_score": null,
+        "latency": 98.9,
+        "cost": 0.00408754,
+        "tokens": 6906,
+        "timings": {
+          "decompose": 0.831,
+          "retrieve": 3.316,
+          "rerank": 12.463,
+          "citations": 0.277,
+          "context": 80.103,
+          "generate": 1.45,
+          "metrics": 0.455
+        },
+        "source_recall": 0.5
+      }
+    ]
+  },
+  "summary": {
+    "p2": {
+      "pass": 2,
+      "n": 19,
+      "source_recall": 0.693
+    },
+    "filtered": {
+      "pass": 1,
+      "n": 19,
+      "source_recall": 0.693,
+      "vs_p2": {
+        "only_this": 1,
+        "only_p2": 2
+      }
+    }
+  }
+}

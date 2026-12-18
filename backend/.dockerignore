@@ -4,7 +4,4 @@
 data/
 __pycache__/
 *.pyc
-core/pipeline_3/embeddings.npy
-core/pipeline_3/checkpoint*.json
-core/pipeline_3/embed_partials/
-benchmark_results.json
+results/

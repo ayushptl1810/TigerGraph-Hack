@@ -42,6 +42,36 @@ def test_expand_neighborhood_returns_papers_and_reads_with_ids():
     assert kw["routing_"] == "r" and kw["database_"] == "neo4j"
 
 
+def test_neighbor_ids_returns_ids_and_passes_limit():
+    drv = FakeDriver([{"paper_id": "W9"}, {"paper_id": "W8"}])
+    out = PaperGraph(driver=drv, database="neo4j").neighbor_ids(["W1", "W2"], limit=50)
+    assert out == ["W9", "W8"]
+    assert drv.calls[0][1] == {"ids": ["W1", "W2"], "limit": 50}
+    assert drv.calls[0][2]["routing_"] == "r"
+
+
+def test_citations_among_returns_pairs():
+    drv = FakeDriver([{"src": "W1", "dst": "W2"}])
+    out = PaperGraph(driver=drv, database="neo4j").citations_among(["W1", "W2", "W3"])
+    assert out == [("W1", "W2")]
+    assert drv.calls[0][1] == {"ids": ["W1", "W2", "W3"]}
+
+
+def test_citations_among_skips_query_for_fewer_than_two_papers():
+    drv = FakeDriver()
+    assert PaperGraph(driver=drv, database="neo4j").citations_among(["W1"]) == []
+    assert drv.calls == []
+
+
+def test_citation_pairs_and_chains_shape_rows_as_paper_lists():
+    pair_drv = FakeDriver([{"a": PAPER, "b": PAPER}])
+    assert PaperGraph(driver=pair_drv, database="neo4j").citation_pairs(3) == [[PAPER, PAPER]]
+    assert pair_drv.calls[0][1] == {"n": 3}
+
+    chain_drv = FakeDriver([{"a": PAPER, "b": PAPER, "c": PAPER}])
+    assert PaperGraph(driver=chain_drv, database="neo4j").citation_chains(2) == [[PAPER] * 3]
+
+
 def test_topic_search_lowercases_keyword():
     drv = FakeDriver([{"paper": PAPER}])
     PaperGraph(driver=drv, database="neo4j").topic_search("Transformers", 5)

@@ -1,6 +1,6 @@
 # GyanCortex — GraphRAG with Neo4j
 
-A multi-pipeline retrieval-augmented generation (RAG) system for answering factual and multi-hop questions over a corpus of AI/ML research papers. Originally built for the TigerGraph Hackathon (the graph layer has since moved to Neo4j so it can run on a free AuraDB instance), the project explores three progressively more sophisticated retrieval architectures and evaluates them against a hand-crafted golden benchmark set.
+A multi-pipeline retrieval-augmented generation (RAG) system for answering factual and multi-hop questions over a corpus of AI/ML research papers. The project explores three progressively more sophisticated retrieval architectures and evaluates them against a hand-crafted golden benchmark set.
 
 ---
 
@@ -14,7 +14,7 @@ A multi-pipeline retrieval-augmented generation (RAG) system for answering factu
   - [Pipeline 2 — Hybrid RAG](#pipeline-2--hybrid-rag)
   - [Pipeline 3 — GraphRAG (Neo4j)](#pipeline-3--graphrag-neo4j)
 - [Evaluation & Benchmark](#evaluation--benchmark)
-- [Comparative Results](#comparative-results)
+- [Graph Ablation](#graph-ablation)
 - [Example Queries](#example-queries)
 - [Setup & Installation](#setup--installation)
 - [Running the Server](#running-the-server)
@@ -53,7 +53,7 @@ Each paper is stored as a raw OpenAlex JSON file (`<work_id>.json`) containing:
 
 ### Evaluation Set
 
-`backend/evaluation_set.json` contains **16 human-authored questions** across two difficulty tiers:
+`backend/evaluation/evaluation_set.json` contains **16 human-authored questions** across two difficulty tiers:
 
 | Type        | Count | Description                                                               |
 | ----------- | ----- | ------------------------------------------------------------------------- |
@@ -70,7 +70,7 @@ Each entry includes:
 
 ## Corpus Token Counts
 
-Measured across all **14,247 papers** in the corpus using `backend/utils/token_count.py` (1 token ≈ 4 chars, GPT/Llama heuristic). Three tiers reflect what the pipeline actually touches at each stage.
+Measured across all **29,950 papers** in the corpus using `backend/utils/token_count.py` (1 token ≈ 4 chars, GPT/Llama heuristic). Three tiers reflect what the pipeline actually touches at each stage.
 
 | Tier                     | What it measures                      | Size (MB) | Est. Tokens | Reduction vs Raw |
 | ------------------------ | ------------------------------------- | :-------: | :---------: | :--------------: |
@@ -93,15 +93,20 @@ TigerGraph-Hack/
 ├── backend/                        # Python Backend (FastAPI)
 │   ├── app.py                      # FastAPI server
 │   ├── run_benchmarks.py           # Benchmark harness
-│   ├── evaluation_set.json         # 16-question golden test set
-│   ├── benchmark_results.json      # Benchmark output
+│   ├── make_graph_eval.py          # Generates the graph-shaped eval sets
+│   ├── evaluation/                 # Question sets
+│   │   ├── evaluation_set.json         # 16-question golden test set
+│   │   ├── evaluation_graph.json       # 40 generated citation-pair/chain questions
+│   │   └── evaluation_relational.json  # 30 generated short relational questions
+│   ├── results/                    # Benchmark and ablation output
 │   ├── requirements.txt
 │   ├── utils/
 │   │   ├── download_aiml_data.py
 │   │   └── token_count.py
 │   ├── services/
 │   │   ├── paper_fetcher.py
-│   │   └── metrics_service.py
+│   │   ├── metrics_service.py
+│   │   └── graph_eval.py           # Question-leak filter for generated eval sets
 │   └── core/
 │       ├── pipeline_1/             # Baseline: LLM-only
 │       ├── pipeline_2/             # Hybrid RAG
@@ -109,7 +114,7 @@ TigerGraph-Hack/
 ├── frontend/                       # React Dashboard (GyanCortex)
 │   ├── src/
 │   └── public/
-└── flowchart/                      # Architecture Diagrams
+└── flowchart/                      # Architecture diagrams (.png rendered from .dot with Graphviz)
 ```
 
 ---
@@ -118,7 +123,7 @@ TigerGraph-Hack/
 
 All three pipelines share the same **evaluation harness** (`backend/run_benchmarks.py`) which measures:
 
-- **Pass/Fail** — Llama-3.1-8B-Instruct acting as LLM judge
+- **Pass/Fail** — `openai/gpt-oss-20b` (via Groq) acting as LLM judge
 - **BERTScore F1** — semantic similarity between system answer and gold answer (rescaled with baseline)
 - **Latency** — wall-clock time in seconds
 - **Token count** — total prompt + completion tokens
@@ -132,44 +137,9 @@ The simplest approach: keyword-based metadata filtering over the paper corpus fo
 
 ![Baseline LLM Flowchart](flowchart/baseline_flow.png)
 
-```
-┌─────────────────────────────────────────────────────────────────┐
-│                     Pipeline 1: LLM-Only                        │
-└─────────────────────────────────────────────────────────────────┘
-
-  User Query
-      │
-      ▼
-┌─────────────┐
-│  Metadata   │  Keyword match on title/abstract
-│   Filter    │  Returns top-N papers by relevance score
-└──────┬──────┘
-       │  top-N paper IDs
-       ▼
-┌─────────────┐
-│ Full Text   │  Fetches open-access PDFs/HTML via OpenAlex URLs
-│   Fetch     │  Falls back to abstract if unavailable
-└──────┬──────┘
-       │  paper content strings
-       ▼
-┌─────────────┐
-│  Context    │  Concatenate: "--- PAPER i ---\n{content}\n"
-│  Assembly   │
-└──────┬──────┘
-       │  context (up to max_full_text papers)
-       ▼
-┌─────────────┐
-│   Gemini    │  gemini-1.5-flash
-│  Flash LLM  │  System: "Answer from provided papers only"
-└──────┬──────┘
-       │
-       ▼
-    Answer + Metrics
-```
-
 **Key characteristics:**
 
-- Model: `gemini-1.5-flash`
+- Model: `gemini-3.5-flash-lite`
 - No semantic search — purely lexical filtering
 - Suited as a cost/latency baseline
 - No query decomposition for multi-hop questions
@@ -182,68 +152,6 @@ A production-grade RAG pipeline built on Qdrant with dense + sparse hybrid retri
 
 ![Hybrid RAG Flowchart](flowchart/hybrid_rag_flow.png)
 
-```
-┌─────────────────────────────────────────────────────────────────┐
-│                    Pipeline 2: Hybrid RAG                       │
-└─────────────────────────────────────────────────────────────────┘
-
-  User Query
-      │
-      ▼
-┌──────────────────┐
-│ Query            │  llama-3.1-8b-instant (cheap classifier)
-│ Decomposition    │  → is_multi_hop? + sub_queries[]
-└────────┬─────────┘
-         │
-    ┌────┴──────────────────────┐
-    │ single-hop                │ multi-hop
-    ▼                           ▼
-┌──────────┐          ┌──────────────────────┐
-│ Qdrant   │          │ Parallel Sub-Query   │
-│ Search   │          │ Retrieval (threaded) │
-│ (top-50) │          │ → merge candidates   │
-└────┬─────┘          └──────────┬───────────┘
-     │                           │
-     └─────────────┬─────────────┘
-                   │  candidate papers
-                   ▼
-        ┌──────────────────┐
-        │  Cross-Encoder   │  BAAI/bge-reranker-v2-m3
-        │  Rerank (top-10) │  scores title + abstract pairs
-        └────────┬─────────┘
-                 │
-                 ▼
-        ┌──────────────────┐
-        │  Sub-Query       │  For multi-hop: ensure each sub-query
-        │  Coverage Check  │  has at least one representative paper
-        └────────┬─────────┘
-                 │  top papers (up to 10)
-                 ▼
-        ┌──────────────────┐
-        │ Full-Text Fetch  │  Parallel fetch (ThreadPoolExecutor)
-        │ (top-2/3 papers) │  Falls back to abstract on failure
-        └────────┬─────────┘
-                 │
-                 ▼
-        ┌──────────────────┐
-        │ Structure-Aware  │  1. Split text into sentences
-        │ Passage Extract  │  2. Group into ~600-char passages
-        │                  │  3. Bi-encoder stage: top-30 by cosine
-        │                  │  4. Cross-encoder rerank: select top-k
-        │                  │  5. Prepend [Source: title] to each
-        └────────┬─────────┘
-                 │  curated context string
-                 ▼
-        ┌──────────────────┐
-        │  Groq LLM        │  llama-3.3-70b-versatile
-        │  Synthesis       │  temperature=0.1, max_tokens=1024
-        │                  │  API key rotation on rate limit
-        └────────┬─────────┘
-                 │
-                 ▼
-            Answer + Sources + Metrics
-```
-
 **Key components:**
 
 | Component        | Model / Tool                        | Purpose                                |
@@ -253,14 +161,20 @@ A production-grade RAG pipeline built on Qdrant with dense + sparse hybrid retri
 | Sparse encoder   | `Qdrant/bm25`                       | Lexical overlap                        |
 | Fusion           | RRF (Reciprocal Rank Fusion)        | Merge dense + sparse rankings          |
 | Reranker         | `BAAI/bge-reranker-v2-m3`           | Query-document cross-attention scoring |
-| Query decomposer | `llama-3.1-8b-instant`              | Detect multi-hop, generate sub-queries |
-| LLM              | `llama-3.3-70b-versatile` via Groq  | Final answer synthesis                 |
+| Query decomposer | `openai/gpt-oss-20b`              | Detect multi-hop, generate sub-queries |
+| LLM              | `openai/gpt-oss-120b` via Groq  | Final answer synthesis                 |
 
 ---
 
 ### Pipeline 3 — GraphRAG (Neo4j)
 
-Extends Pipeline 2 with a **knowledge graph layer** powered by Neo4j. Beyond vector search, the pipeline traverses citation (`CITES`) and topic (`HAS_TOPIC`) edges to surface papers that are graph-adjacent to the initial retrieval seeds. Graph signals are activated selectively based on query type.
+Extends Pipeline 2 with a **knowledge graph layer** powered by Neo4j. Retrieval runs in one of three modes (`graph_mode`):
+
+- `off` — plain hybrid retrieval (Pipeline 2 without multi-hop sub-queries).
+- `filtered` (default) — the top 20 hybrid results seed a 1-hop `CITES` lookup in Neo4j; the neighbouring papers are then ranked by a **dense Qdrant search restricted to those paper ids**. The top 40 hybrid results plus up to 10 graph papers go to the cross-encoder, so graph papers always get reranker slots.
+- `legacy` — the original design: citation and topic neighbours merged with the vector results by weighted RRF, gated by the query decomposer.
+
+The `CITES` edges among the final top papers are also written into the prompt (`CITATIONS AMONG THESE PAPERS: PAPER 2 cites PAPER 5 ...`) so the model can follow citation chains.
 
 ![GraphRAG Pipeline Architecture](flowchart/graph_rag_flow.png)
 
@@ -290,115 +204,26 @@ Only what the pipeline traverses is loaded (no authors, no embeddings — vector
 
 | Method                 | Purpose                                                                              |
 | ---------------------- | ------------------------------------------------------------------------------------ |
-| `expand_neighborhood`  | Seed papers plus their 1-hop `CITES` neighbours (either direction)                   |
-| `topic_search`         | Case-insensitive match on Topic name/subfield/field; papers ranked by `HAS_TOPIC` score |
+| `neighbor_ids`         | 1-hop `CITES` neighbour ids of the seed papers, either direction (`filtered` mode)   |
+| `citations_among`      | `CITES` edges among a set of papers, for the prompt's citation block                 |
+| `expand_neighborhood`  | Seed papers plus their most-cited 1-hop neighbours (`legacy` mode)                   |
+| `topic_search`         | Case-insensitive match on Topic name/subfield/field; papers ranked by `HAS_TOPIC` score (`legacy` mode) |
+| `citation_pairs` / `citation_chains` | Random citing pairs and 3-paper chains, used to generate eval questions |
 
 If Neo4j is unreachable the pipeline logs a warning and falls back to plain hybrid retrieval (`/health` reports `graph: unavailable`).
 
-#### Full Pipeline Flow
-
-```
-┌─────────────────────────────────────────────────────────────────┐
-│                  Pipeline 3: GraphRAG                           │
-└─────────────────────────────────────────────────────────────────┘
-
-  User Query
-      │
-      ▼
-┌──────────────────────┐
-│ Query Decomposition  │  llama-3.1-8b-instant
-│                      │  → is_multi_hop?
-│                      │  → use_topic? (broad survey queries)
-│                      │  → use_cites? (synthesis/multi-hop)
-│                      │  → sub_queries[]
-└─────────┬────────────┘
-          │
-          ▼
-┌──────────────────────┐
-│  Qdrant Hybrid       │  BAAI/bge-large-en-v1.5 (dense)
-│  Retrieval (top-50)  │  Qdrant/bm25 (sparse)
-│                      │  RRF fusion → normalized paper IDs
-└─────────┬────────────┘
-          │  qdrant_results
-          │
-          ├──── use_topic=true? ──────────────────┐
-          │                                       │
-          │                              ┌────────▼────────┐
-          │                              │  Neo4j           │
-          │                              │  Topic Search    │
-          │                              │  (HAS_TOPIC)     │
-          │                              │  extract keywords│
-          │                              │  → parallel kw   │
-          │                              │    Cypher queries│
-          └────────┬─────────┘
-          │                                       │
-          ├──── use_cites=true? ──────────────────┤
-          │                                       │
-          │                              ┌────────▼────────┐
-          │                              │  Neo4j           │
-          │                              │  Citation Expand │
-          │                              │  (CITES edges)   │
-          │                              │  seeds: top-20   │
-          │                              │  paper IDs       │
-          └────────┬─────────┘
-          │                                       │
-          └───────────────────┬───────────────────┘
-                               │
-                               ▼
-                    ┌──────────────────┐
-                    │  Weighted RRF    │  Qdrant: weight=4.0
-                    │  Merge           │  Topic:  weight=1.0
-                    │                  │  Cites:  weight=1.0
-                    └────────┬─────────┘
-                             │
-                             ▼
-                    ┌──────────────────┐
-                    │  Cross-Encoder   │  BAAI/bge-reranker-v2-m3
-                    │  Rerank (top-10) │  capped at 50 candidates
-                    └────────┬─────────┘
-                             │
-                             ▼
-                    ┌──────────────────┐
-                    │  Entity Pinning  │  Guarantee acronyms named in
-                    │                  │  query (CGCNN, DPMD…) have
-                    │                  │  at least one paper in top-10
-                    └────────┬─────────┘
-                             │  top papers (up to 10)
-                             ▼
-                    ┌──────────────────┐
-                    │ Full-Text Fetch  │  Parallel fetch with 30s timeout
-                    │ (top-2/3 papers) │  Falls back to abstract
-                    └────────┬─────────┘
-                             │
-                             ▼
-                    ┌──────────────────┐
-                    │ Multi-Query      │  bge-small-en-v1.5 (fast CPU)
-                    │ Passage Extract  │  Each sub-query gets passage
-                    │                  │  slots; dense scoring selects
-                    │                  │  top-k passages
-                    └────────┬─────────┘
-                             │  curated context string
-                             ▼
-                    ┌──────────────────┐
-                    │  Groq LLM        │  llama-3.3-70b-versatile
-                    │  Synthesis       │  temperature=0.1, max_tokens=1024
-                    └────────┬─────────┘
-                             │
-                             ▼
-                        Answer + Sources + Metrics
-```
+`graph_mode=off` skips the Neo4j steps; `legacy` replaces the filtered search with a weighted-RRF merge of citation and topic neighbours (Qdrant ×4, graph ×1).
 
 **Key differentiators over Pipeline 2:**
 
-| Feature             | Pipeline 2       | Pipeline 3                                       |
-| ------------------- | ---------------- | ------------------------------------------------ |
-| Graph traversal     | None             | Neo4j CITES + HAS_TOPIC                          |
-| Citation expansion  | None             | 1-hop neighborhood via Cypher                    |
-| Topic linking       | None             | Score-weighted HAS_TOPIC edges                   |
-| Graph signal gating | N/A              | LLM-decided per query (`use_topic`, `use_cites`) |
-| RRF weighting       | Unweighted       | Qdrant×4, Graph×1 (trust calibration)            |
-| Passage encoder     | bge-large (slow) | bge-small (10× faster, same relative accuracy)   |
-| Entity pinning      | None             | Acronym-based guaranteed inclusion               |
+| Feature             | Pipeline 2       | Pipeline 3                                              |
+| ------------------- | ---------------- | ------------------------------------------------------- |
+| Graph traversal     | None             | Neo4j `CITES` 1-hop neighbours of the top hybrid hits   |
+| Graph retrieval     | None             | Dense search filtered to the neighbour ids (`filtered`) |
+| Reranker input      | Top 50 hybrid    | Top 40 hybrid + up to 10 graph papers                   |
+| Citation context    | None             | `CITES` edges among final papers added to the prompt    |
+| Passage encoder     | bge-large (slow) | bge-small (10× faster, same relative accuracy)          |
+| Entity pinning      | None             | Acronym-based guaranteed inclusion                      |
 
 ---
 
@@ -408,7 +233,8 @@ If Neo4j is unreachable the pipeline logs a warning and falls back to plain hybr
 
 | Metric           | Method                                                                                                                |
 | ---------------- | --------------------------------------------------------------------------------------------------------------------- |
-| **Pass Rate**    | `meta-llama/Llama-3.1-8B-Instruct` via HuggingFace Inference API grades each answer PASS/FAIL against the gold answer |
+| **Pass Rate**    | `openai/gpt-oss-20b` via Groq grades each answer PASS/FAIL against the gold answer |
+| **Source recall** | Fraction of a question's source papers that are in the final top-10 papers (objective, needs no LLM) |
 | **BERTScore F1** | `bert-score` library, `rescale_with_baseline=True`, English model                                                     |
 | **Latency**      | Wall-clock time from query receipt to answer returned (seconds)                                                       |
 | **Token Count**  | Total prompt + completion tokens (from Groq `usage` field)                                                            |
@@ -416,50 +242,49 @@ If Neo4j is unreachable the pipeline logs a warning and falls back to plain hybr
 
 ### Cost Tiers
 
-| Model                            | Input ($/1M tokens) | Output ($/1M tokens) |
-| -------------------------------- | ------------------- | -------------------- |
-| `llama-3.3-70b-versatile` (Groq) | $0.59               | $0.79                |
-| `llama-3.1-8b-instant` (Groq)    | $0.05               | $0.08                |
-| `gemini-1.5-flash`               | $0.075              | $0.30                |
+| Model                              | Input ($/1M tokens) | Output ($/1M tokens) |
+| ---------------------------------- | ------------------- | -------------------- |
+| `openai/gpt-oss-120b` (Groq)       | $0.59               | $0.79                |
+| `openai/gpt-oss-20b` (Groq)        | $0.05               | $0.08                |
+| `gemini-3.5-flash-lite`            | $0.075              | $0.30                |
 
-### Benchmark Configuration
+### Evaluation Sets
 
-```python
-# backend/run_benchmarks.py
-RUN_HYBRID      = True   # Pipeline 2
-RUN_GRAPH       = True   # Pipeline 3
-retrieval_top_k = 50     # Qdrant candidate pool size
-rerank_top_n    = 10     # Papers after cross-encoder reranking
-max_full_text   = 3      # Max papers with full-text fetch
+| File | Questions | Shape |
+| ---- | --------- | ----- |
+| `evaluation/evaluation_set.json` | 16 | Hand-written factual and multi-hop questions |
+| `evaluation/evaluation_graph.json` | 40 | Generated from citation pairs/chains; each question describes every source paper in detail |
+| `evaluation/evaluation_relational.json` | 30 | Generated; short questions that name only the citing paper and ask for a fact from the paper it cites |
+
+`backend/make_graph_eval.py` generates the last two from the Neo4j graph (`--style detailed|relational`) and rejects questions that name a source paper. Bare `--set` names are read from `backend/evaluation/` and bare `--out` names are written to `backend/results/`. Each set has a `dev` split for tuning and a `test` split for the reported numbers.
+
+### Graph Ablation
+
+Arms: `p2` (hybrid RAG), `off`, `legacy`, `filtered` (the three Pipeline 3 modes). Retrieval quality on the held-out `test` splits, measured as mean source recall:
+
+| Arm | Detailed set (30 q) | Relational set (20 q) |
+| --- | :---: | :---: |
+| `p2` | 0.867 | 0.692 |
+| `off` | 0.867 | 0.692 |
+| `filtered` | 0.856 | 0.692 |
+
+Judged answers on the relational `test` split (p2 vs `filtered`, 19 completed questions): **2 vs 1 passes**; `filtered` passed one question `p2` failed and `p2` passed two that `filtered` failed.
+
+**Result: on this corpus the citation graph gives no measurable improvement over hybrid RAG.** Retrieval recall is the same within noise, and the judged pass rates are too low and too close to separate the arms. Where graph search does surface a cited paper that plain retrieval missed, it also displaces another relevant paper from the final ten (widening the graph slots to 40 or 80 traded one win for one loss on the dev split). The cited paper is hard to reach from the query because the question does not describe it. Pipeline 3 is kept as a working graph-filtered retrieval design, not as a proven accuracy gain.
+
+### Latency
+
+The dominant cost is fetching and reading full-text PDFs for the top papers (the `context` stage, about 50–60 s of a ~70 s query on a cold cache). Retrieval is about 10 s on CPU and generation about 1 s. Each pipeline run returns per-stage `timings`.
+
+### Running the Evaluation
+
+```bash
+cd backend
+python run_benchmarks.py --set evaluation_relational.json --split test --arms p2,off,filtered --retrieval-only --out results.json
+python run_benchmarks.py --set evaluation_relational.json --split test --arms p2,filtered --no-bert --out results_graph.json
 ```
 
----
-
-## Comparative Results
-
-Results computed over the full **16-question evaluation set** (10 factual + 6 multi-hop).
-
-> **BERTScore note:** Individual per-question scores shown below are computed in single-sample mode during the run. The official aggregated scores use batch BERTScore (`rescale_with_baseline=True` over all 16 predictions simultaneously).
-
-### Summary Table
-
-| Metric                   | Pipeline 1 — Baseline | Pipeline 2 — Hybrid RAG | Pipeline 3 — GraphRAG |
-| ------------------------ | :-------------------: | :---------------------: | :-------------------: |
-| **Pass Rate**            |    31.2% (5 / 16)     |     93.8% (15 / 16)     | **100.0% (16 / 16)**  |
-| **Bulk BERTScore F1**    |        0.1656         |         0.5523          |      **0.5599**       |
-| **Avg Latency**          |      **29.02s**       |         114.76s         |        50.09s.        |
-| **Avg Tokens / Query**   |        40,951         |          5,292          |       **4,848**       |
-| **Avg Cost / Query**     |       $0.003117       |        $0.003145        |     **$0.002885**     |
-| **Total Tokens (16 Qs)** |        655,223        |         84,670          |      **77,574**       |
-| **Total Cost (16 Qs)**   |        $0.0499        |         $0.0503         |      **$0.0462**      |
-
-### Analysis
-
-**Pass Rate (Pipeline 3 wins — 100.0%):** Pipeline 3 achieves a perfect pass rate across the 16-question set. It successfully resolved the multi-hop symmetry comparison that previously failed by utilizing entity pinning for key technical terms (like CGCNN and DPMD). Pipeline 2 maintains a high 93.8% pass rate, only failing on a specific de novo drug design question where the simple vector retrieval pulled slightly off-topic papers compared to the graph-expanded set.
-
-**BERTScore (Pipeline 3 wins — 0.5599):** GraphRAG's graph-expanded retrieval surfaces more semantically aligned context for multi-hop questions. The largest gains are seen in drug-development synthesis questions where topic and citation edges pull in closely related papers that vector search alone sometimes misses.
-
-**Latency (Pipeline 1 is fastest; Pipeline 3 is best RAG):** While the Baseline is the fastest (29.02s), it lacks the accuracy for complex queries. Among the advanced pipelines, Pipeline 3 is 2.3× faster than Pipeline 2 (50.09s vs 114.76s). This efficiency comes from using the `bge-small` encoder for passage scoring and more parallelized fetch routines.
+`--retrieval-only` skips generation and the judge and records source recall only. Results are saved after every question; rerunning resumes where it stopped.
 
 ---
 
@@ -519,7 +344,6 @@ curl -X POST http://localhost:8000/query/graph \
 - A Neo4j database for Pipeline 3 (free [AuraDB](https://neo4j.com/cloud/platform/aura-graph-database/) works; or `docker run neo4j`)
 - OpenAlex API key — needed for corpus download **and** at runtime by `paper_fetcher.py` to resolve full-text URLs
 - Groq API key
-- HuggingFace token (for LLM judge)
 
 ### Install Dependencies
 
@@ -540,20 +364,17 @@ OPENALEX_API_KEY=your_key
 
 # Pipeline 1
 GEMINI_API_KEY=your_key
-GEMINI_MODEL=gemini-1.5-flash
+GEMINI_MODEL=gemini-3.5-flash-lite
 
 # Pipelines 2 & 3
 GROQ_API_KEY=your_key
-GROQ_MODEL=llama-3.3-70b-versatile
+GROQ_MODEL=openai/gpt-oss-120b
 
 # Pipeline 3 (Neo4j — AuraDB's downloaded .env uses these names)
 NEO4J_URI=neo4j+s://xxxx.databases.neo4j.io
 NEO4J_USERNAME=neo4j
 NEO4J_PASSWORD=your_password
 NEO4J_DATABASE=neo4j
-
-# Evaluation
-HF_TOKEN=your_huggingface_token
 ```
 
 ### One-Time Setup
@@ -604,5 +425,7 @@ npm run dev
 
 ```bash
 cd backend
-python run_benchmarks.py
+python run_benchmarks.py --set evaluation_graph.json --split test --arms p2,off,filtered --out results.json
 ```
+
+See [Graph Ablation](#graph-ablation) for the flags. Set `RAG_DEVICE=cpu` to force CPU inference.

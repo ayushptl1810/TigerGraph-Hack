@@ -27,8 +27,12 @@ from sentence_transformers import SentenceTransformer
 sys.path.append(str(Path(__file__).parents[2]))
 
 from core.pipeline_2.retriever import HybridRetriever
+from services.gpu import free_gpu_cache
+from services.llm_utils import GROQ_GEN_KWARGS, require_text
 from services.metrics_service import MetricsService
 from services.paper_fetcher import PaperFetcher
+from services.timing import StageTimer
+from core.pipeline_3.candidates import citation_block, merge_candidates
 from core.pipeline_3.graph import PaperGraph
 
 load_dotenv()
@@ -36,10 +40,18 @@ load_dotenv()
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
-_DEFAULT_MODEL   = "llama-3.3-70b-versatile"
-_DECOMPOSE_MODEL = "llama-3.1-8b-instant"
+_DEFAULT_MODEL   = "openai/gpt-oss-120b"
+_DECOMPOSE_MODEL = "openai/gpt-oss-20b"
 
 _PIN_K = 3  # top Qdrant seeds always guaranteed a slot in final top_n
+
+# Graph-filtered retrieval sizes (tuned on the dev slice of the graph eval).
+_SEED_K = 20    # top Qdrant papers whose citation neighbours are explored
+_GRAPH_K = 15   # neighbours kept by the filtered dense search
+_N_QDRANT = 40  # Qdrant papers sent to the reranker
+_N_GRAPH = 10   # reserved reranker slots for graph papers
+
+GRAPH_MODES = ("off", "legacy", "filtered")
 
 _STOP_WORDS = {
     "what", "which", "when", "where", "who", "how", "why", "does", "do",
@@ -65,7 +77,18 @@ class PipelineGraphRAG:
     justifies it (decided by the decomposition layer).
     """
 
-    def __init__(self, rerank_top_n: int = 10, max_full_text: int = 3, retriever=None):
+    def __init__(
+        self,
+        rerank_top_n: int = 10,
+        max_full_text: int = 3,
+        retriever=None,
+        graph_mode: str = "filtered",
+    ):
+        """graph_mode: "off" = plain hybrid retrieval, "legacy" = RRF-merged expansion,
+        "filtered" = citation neighbours found by a filtered vector search get reserved
+        reranker slots."""
+        assert graph_mode in GRAPH_MODES, graph_mode
+        self.graph_mode = graph_mode
         self.rerank_top_n = rerank_top_n
         self.max_full_text = max_full_text
 
@@ -87,7 +110,7 @@ class PipelineGraphRAG:
         self.reranker = self.retriever.reranker
 
         logger.info("Loading fast passage embedding model (bge-small-en-v1.5)...")
-        self.fast_dense = SentenceTransformer("BAAI/bge-small-en-v1.5")
+        self.fast_dense = SentenceTransformer("BAAI/bge-small-en-v1.5", device=os.environ.get("RAG_DEVICE") or None)
 
         logger.info("Connecting to Neo4j (graph traversal only)...")
         self.graph: PaperGraph | None = None
@@ -174,9 +197,9 @@ class PipelineGraphRAG:
                     {"role": "user", "content": query},
                 ],
                 temperature=0.0,
-                max_tokens=300,
+                **GROQ_GEN_KWARGS,
             )
-            raw = response.choices[0].message.content.strip()
+            raw = require_text(response.choices[0].message.content, "decomposition")
             raw = re.sub(r"^```(?:json)?\s*", "", raw)
             raw = re.sub(r"\s*```$", "", raw)
             result = json.loads(raw)
@@ -354,6 +377,43 @@ class PipelineGraphRAG:
             qdrant_results, topic_results, cites_results, weights=[4.0, 1.0, 1.0]
         )
 
+    def _candidates(self, query: str, decomposition: dict) -> list[dict]:
+        """Reranker input for the current graph_mode. Always falls back to plain hybrid results."""
+        use_topic, use_cites = decomposition["use_topic"], decomposition["use_cites"]  # use_cites: legacy only
+        if self.graph_mode == "legacy" and (use_topic or use_cites):
+            return self._retrieve_for_sub_query(query, use_topic, use_cites)[:50]
+
+        qdrant = self._normalize_ids(self.retriever.search(query, top_k=50))
+        if self.graph_mode != "filtered" or self.graph is None:
+            return qdrant
+
+        # Citation expansion is cheap and the reranker filters it, so filtered mode does not
+        # depend on the decomposer's use_cites guess (it was False on every relational question).
+        graph_papers: list[dict] = []
+        try:
+            seeds = [p["paper_id"] for p in qdrant[:_SEED_K] if p.get("paper_id")]
+            ids = self.graph.neighbor_ids(seeds)
+            graph_papers += self._normalize_ids(
+                self.retriever.dense_search_in(query, ids, top_k=_GRAPH_K)
+            )
+        except Exception as e:
+            logger.warning(f"Graph-filtered search failed, using plain hybrid results: {e}")
+
+        if not graph_papers:
+            return qdrant
+        return merge_candidates(qdrant, graph_papers, _N_QDRANT, _N_GRAPH)
+
+    def _citation_context(self, top_papers: list[dict]) -> str:
+        """CITES edges among the final papers as prompt text; "" when off, unreachable or none."""
+        if self.graph_mode == "off" or self.graph is None:
+            return ""
+        try:
+            ids = [p["paper_id"] for p in top_papers if p.get("paper_id")]
+            return citation_block(top_papers, self.graph.citations_among(ids))
+        except Exception as e:
+            logger.warning(f"Citation lookup failed, continuing without it: {e}")
+            return ""
+
 
     # ------------------------------------------------------------------
     # Reranking
@@ -365,7 +425,8 @@ class PipelineGraphRAG:
             [query, f"{c.get('title', '')}\n{c.get('abstract', '')}"]
             for c in candidates
         ]
-        scores = self.reranker.predict(pairs, batch_size=16)
+        free_gpu_cache()
+        scores = self.reranker.predict(pairs, batch_size=8)
         ranked = sorted(zip(scores, candidates), key=lambda x: x[0], reverse=True)
         return [c for _, c in ranked[:top_n]]
 
@@ -569,102 +630,25 @@ class PipelineGraphRAG:
     # Main entry point
     # ------------------------------------------------------------------
     def run_stream(self, query: str, ground_truth: str = None):
-        """Streaming version of Pipeline 3"""
-        start = time.time()
-        decomposition = self._decompose_query(query)
-        use_topic, use_cites = decomposition["use_topic"], decomposition["use_cites"]
-
-        if use_topic or use_cites:
-            unique_candidates = self._retrieve_for_sub_query(query, use_topic, use_cites)
-        else:
-            unique_candidates = self._normalize_ids(self.retriever.search(query, top_k=50))
-
-        top_papers = self._rerank(query, unique_candidates[:50], top_n=self.rerank_top_n)
-        
-        # Entity pinning
-        query_acronyms = list(dict.fromkeys(re.findall(r'\b[A-Z]{2,}\b', query)))
-        if query_acronyms:
-            top_ids = {p.get("paper_id") for p in top_papers}
-            for acronym in query_acronyms[:3]:
-                hits = self._normalize_ids(self.retriever.search(acronym, top_k=5))
-                if hits and hits[0].get("paper_id") not in top_ids:
-                    top_papers.insert(min(_PIN_K, len(top_papers)), hits[0])
-                    top_papers = top_papers[:self.rerank_top_n]
-                    top_ids.add(hits[0].get("paper_id"))
-
-        sources = [p.get("title", "") for p in top_papers]
-        yield {"type": "sources", "data": sources}
-        
-        max_ft = self.max_full_text if decomposition["is_multi_hop"] else min(2, self.max_full_text)
-        full_context, abstracts, full_text_titles = self._build_context(top_papers, query, max_full_text=max_ft, sub_queries=decomposition["sub_queries"])
-
-        system_msg = (
-            "You are an expert AI research assistant specializing in scientific literature synthesis. "
-            "Answer the query using ONLY the provided paper context. Speak with absolute certainty.\n\n"
-            "Rules:\n"
-            "1. Answer directly and immediately. Start with the subject.\n"
-            "2. Quote technical terms EXACTLY.\n"
-            "3. Be complete.\n"
-            "4. No hedges.\n"
-            "5. No citations.\n"
-            "6. Precise, technical language."
-        )
-
-        full_answer = ""
-        try:
-            stream = self._groq_call(
-                model=self.model_name,
-                messages=[{"role": "system", "content": system_msg}, {"role": "user", "content": f"QUERY: {query}\n\nCONTEXT:\n{full_context}"}],
-                temperature=0.1,
-                max_tokens=1024,
-                stream=True
-            )
-            
-            usage = None
-            for chunk in stream:
-                if chunk.choices[0].delta.content:
-                    token = chunk.choices[0].delta.content
-                    full_answer += token
-                    yield {"type": "token", "data": token}
-                if chunk.x_groq and chunk.x_groq.usage:
-                    usage = _GroqUsage(
-                        prompt_token_count=chunk.x_groq.usage.prompt_tokens,
-                        candidates_token_count=chunk.x_groq.usage.completion_tokens
-                    )
-
-            stats = self.metrics.process_metrics(
-                client=None, query=query, answer=full_answer, context=full_context,
-                usage_metadata=usage, start_time=start, abstracts_list=abstracts, ground_truth=ground_truth
-            )
-            yield {"type": "metrics", "data": stats}
-            
-        except Exception as e:
-            logger.error(f"Pipeline 3 stream error: {e}")
-            yield {"type": "error", "data": str(e)}
-
-    def run_stream(self, query: str, ground_truth: str = None):
         """Streaming version of Pipeline 3 with status tracing"""
         start = time.time()
         
         yield {"type": "status", "data": "INITIATING QUERY DECOMPOSITION LAYER..."}
         decomposition = self._decompose_query(query)
-        use_topic, use_cites = decomposition["use_topic"], decomposition["use_cites"]
+        use_topic, use_cites = decomposition["use_topic"], decomposition["use_cites"]  # use_cites: legacy only
         is_multi_hop = decomposition["is_multi_hop"]
         
         yield {"type": "status", "data": f"PLAN: multi_hop={is_multi_hop}, use_topic={use_topic}, use_cites={use_cites}"}
         
         yield {"type": "status", "data": "EXECUTING HYBRID VECTOR SEARCH (DENSE + BM25)..."}
-        if use_topic or use_cites:
-            unique_candidates = self._retrieve_for_sub_query(query, use_topic, use_cites)
-            if use_cites: yield {"type": "status", "data": "NEO4J: EXPANDING CITATION NEIGHBORHOOD..."}
-            if use_topic: yield {"type": "status", "data": "NEO4J: TRAVERSING TOPIC NODES..."}
-        else:
-            unique_candidates = self._normalize_ids(self.retriever.search(query, top_k=50))
-        
+        unique_candidates = self._candidates(query, decomposition)
+        if self.graph_mode != "off" and (use_cites or use_topic):
+            yield {"type": "status", "data": "NEO4J: GRAPH-FILTERED CITATION SEARCH..."}
+
         yield {"type": "status", "data": f"RETRIEVED {len(unique_candidates)} CANDIDATE PAPERS."}
-        
+
         yield {"type": "status", "data": "RUNNING CROSS-ENCODER RERANKING..."}
-        top_papers = self._rerank(query, unique_candidates[:50], top_n=self.rerank_top_n)
+        top_papers = self._rerank(query, unique_candidates, top_n=self.rerank_top_n)
         
         # Entity pinning
         query_acronyms = list(dict.fromkeys(re.findall(r'\b[A-Z]{2,}\b', query)))
@@ -684,6 +668,9 @@ class PipelineGraphRAG:
         yield {"type": "status", "data": "FETCHING FULL-TEXT DOCUMENTS..."}
         max_ft = self.max_full_text if is_multi_hop else min(2, self.max_full_text)
         full_context, abstracts, full_text_titles = self._build_context(top_papers, query, max_full_text=max_ft, sub_queries=decomposition["sub_queries"])
+        citations = self._citation_context(top_papers)
+        if citations:
+            full_context = f"{citations}\n\n{full_context}"
 
         yield {"type": "status", "data": "ASSEMBLING CONTEXT & SYNTHESIZING VIA GROQ..."}
         system_msg = (
@@ -704,8 +691,8 @@ class PipelineGraphRAG:
                 model=self.model_name,
                 messages=[{"role": "system", "content": system_msg}, {"role": "user", "content": f"QUERY: {query}\n\nCONTEXT:\n{full_context}"}],
                 temperature=0.1,
-                max_tokens=1024,
-                stream=True
+                stream=True,
+                **GROQ_GEN_KWARGS,
             )
             
             usage = None
@@ -714,12 +701,13 @@ class PipelineGraphRAG:
                     token = chunk.choices[0].delta.content
                     full_answer += token
                     yield {"type": "token", "data": token}
-                if chunk.x_groq and chunk.x_groq.usage:
+                if getattr(chunk, "x_groq", None) and chunk.x_groq.usage:
                     usage = _GroqUsage(
                         prompt_token_count=chunk.x_groq.usage.prompt_tokens,
                         candidates_token_count=chunk.x_groq.usage.completion_tokens
                     )
 
+            require_text(full_answer, "generation")
             yield {"type": "status", "data": "GENERATION COMPLETE. CALCULATING BENCHMARK METRICS..."}
             stats = self.metrics.process_metrics(
                 client=None, query=query, answer=full_answer, context=full_context,
@@ -733,26 +721,19 @@ class PipelineGraphRAG:
             yield {"type": "error", "data": str(e)}
             yield {"type": "status", "data": f"FATAL ERROR: {str(e)}"}
 
-    def run(self, query: str, ground_truth: str = None) -> dict:
-        start = time.time()
-        logger.info(f"Pipeline 3 (GraphRAG) query: {query}")
-
-        decomposition = self._decompose_query(query)
-        use_topic = decomposition["use_topic"]
-        use_cites = decomposition["use_cites"]
-
-        # 1. Retrieval — always use the original query for Qdrant search.
+    def _top_papers(self, query: str, decomposition: dict, timer: StageTimer | None = None) -> list[dict]:
+        """Candidates for the current graph_mode, reranked, with entity pinning applied."""
+        # Retrieval — always use the original query for Qdrant search.
         # Sub-queries (used for passage extraction) are too vague/generic to be
         # reliable Qdrant queries and introduce noise when used independently.
-        if use_topic or use_cites:
-            unique_candidates = self._retrieve_for_sub_query(query, use_topic, use_cites)
-        else:
-            unique_candidates = self._normalize_ids(self.retriever.search(query, top_k=50))
+        unique_candidates = self._candidates(query, decomposition)
+        if timer:
+            timer.mark("retrieve")
 
-        # 2. Final Single Rerank — cap at 50 to bound cross-encoder CPU time
-        top_papers = self._rerank(query, unique_candidates[:50], top_n=self.rerank_top_n)
+        # Final single rerank — the candidate pool is already capped at 50
+        top_papers = self._rerank(query, unique_candidates, top_n=self.rerank_top_n)
 
-        # 3. Entity pinning: if an acronym is explicitly named in the query (CGCNN, DPMD, CFD…),
+        # Entity pinning: if an acronym is explicitly named in the query (CGCNN, DPMD, CFD…),
         # guarantee at least one matching paper in top_papers. The cross-encoder optimizes
         # for global relevance and can demote a paper that is explicitly the subject of the query.
         query_acronyms = list(dict.fromkeys(re.findall(r'\b[A-Z]{2,}\b', query)))
@@ -765,12 +746,39 @@ class PipelineGraphRAG:
                     top_papers.insert(min(_PIN_K, len(top_papers)), hits[0])
                     top_papers = top_papers[:self.rerank_top_n]
                     top_ids.add(hits[0].get("paper_id"))
+        if timer:
+            timer.mark("rerank")
+        return top_papers
+
+    def retrieval_only(self, query: str) -> dict:
+        """Run decomposition and retrieval without generation (cheap ablation of retrieval quality)."""
+        top_papers = self._top_papers(query, self._decompose_query(query))
+        return {
+            "sources": [p.get("title", "") for p in top_papers],
+            "source_ids": [p.get("paper_id", "") for p in top_papers],
+        }
+
+    def run(self, query: str, ground_truth: str = None) -> dict:
+        start = time.time()
+        timer = StageTimer()
+        logger.info(f"Pipeline 3 (GraphRAG, graph_mode={self.graph_mode}) query: {query}")
+
+        decomposition = self._decompose_query(query)
+        timer.mark("decompose")
+
+        top_papers = self._top_papers(query, decomposition, timer)
+
+        citations = self._citation_context(top_papers)
+        timer.mark("citations")
 
         max_ft = self.max_full_text if decomposition["is_multi_hop"] else min(2, self.max_full_text)
         full_context, abstracts, full_text_titles = self._build_context(
             top_papers, query, max_full_text=max_ft,
             sub_queries=decomposition["sub_queries"],
         )
+        if citations:
+            full_context = f"{citations}\n\n{full_context}"
+        timer.mark("context")
 
         system_msg = (
             "You are an expert AI research assistant specializing in scientific literature synthesis. "
@@ -800,10 +808,11 @@ class PipelineGraphRAG:
                     {"role": "user", "content": user_msg},
                 ],
                 temperature=0.1,
-                max_tokens=1024,
+                **GROQ_GEN_KWARGS,
             )
 
-            answer = response.choices[0].message.content
+            answer = require_text(response.choices[0].message.content, "generation")
+            timer.mark("generate")
             usage = _GroqUsage(
                 prompt_token_count=response.usage.prompt_tokens,
                 candidates_token_count=response.usage.completion_tokens,
@@ -819,11 +828,15 @@ class PipelineGraphRAG:
                 abstracts_list=abstracts,
                 ground_truth=ground_truth, model_name=self.model_name
             )
+            timer.mark("metrics")
 
             return {
                 "answer": answer,
                 "sources": [p.get("title", "") for p in top_papers],
+                "source_ids": [p.get("paper_id", "") for p in top_papers],
                 "metrics": stats,
+                "timings": timer.seconds,
+                "graph_mode": self.graph_mode,
                 "selected_papers": full_text_titles,
                 "query_decomposition": decomposition,
             }

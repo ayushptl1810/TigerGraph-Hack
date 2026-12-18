@@ -1,0 +1,342 @@
+[
+  {
+    "work_id": "W3041502010",
+    "type": "rel-pair",
+    "question": "In the context of machine\u2011learning\u2011accelerated excited\u2011state studies, what specific kinetic quantity did the earlier work predict for 1,2\u2011dioxetane?",
+    "correct_answer": "The earlier study trained machine\u2011learning models to directly predict the decomposition timescale of 1,2\u2011dioxetane, accurately reproducing its dissociation time.",
+    "source_ids": [
+      "W3041502010",
+      "W2906453878"
+    ],
+    "split": "dev"
+  },
+  {
+    "work_id": "W4386012079",
+    "type": "rel-pair",
+    "question": "In the context of self\u2011supervised molecular property prediction, what pre\u2011training objective does the earlier work use?",
+    "correct_answer": "The earlier work pre\u2011trains its model on a large collection of unlabeled molecules using a masked SMILES recovery task, where portions of the SMILES strings are masked and the model learns to reconstruct them.",
+    "source_ids": [
+      "W4386012079",
+      "W2973114758"
+    ],
+    "split": "dev"
+  },
+  {
+    "work_id": "W4385851436",
+    "type": "rel-pair",
+    "question": "In the context of interpreting QSAR models with R\u2011group contributions, which baseline methods does the earlier work claim its self\u2011attention message\u2011passing network surpasses?",
+    "correct_answer": "The earlier work reports that its self\u2011attention based message\u2011passing neural network outperforms random forests and the deep learning framework MPN from Deepchem.",
+    "source_ids": [
+      "W4385851436",
+      "W3018495986"
+    ],
+    "split": "dev"
+  },
+  {
+    "work_id": "W4321452689",
+    "type": "rel-pair",
+    "question": "In 2D high\u2011entropy materials, what does the cited work report about the effect of configurational entropy when the number of transition metals in the precursor MAX phase is reduced from four to three?",
+    "correct_answer": "The cited study found that when only three transition metals are used instead of four, the synthesis yields multiple MAX phases rather than a single-phase material, highlighting that configurational entropy is crucial for stabilizing a pure single-phase high\u2011entropy MAX.",
+    "source_ids": [
+      "W4321452689",
+      "W3168759631"
+    ],
+    "split": "dev"
+  },
+  {
+    "work_id": "W4387806062",
+    "type": "rel-chain",
+    "question": "In the context of reducing annotation costs for in-context learning prompts, what algorithm introduced in the cited earlier work updates the model initialization by moving it toward the weights obtained after training on a sampled task?",
+    "correct_answer": "The earlier work introduces an algorithm that repeatedly samples a task, trains on it, and then moves the initialization toward the trained weights on that task. This method is presented as a new first-order meta-learning approach.",
+    "source_ids": [
+      "W4387806062",
+      "W3205058818",
+      "W2795900505"
+    ],
+    "split": "dev"
+  },
+  {
+    "work_id": "W3008973311",
+    "type": "rel-pair",
+    "question": "In differentiable molecular simulations, what limitation does the earlier coarse-graining framework have regarding the Hamiltonian when virtual sites are included?",
+    "correct_answer": "The earlier framework can rigorously parameterize coarse-grained models that include virtual sites, but it does not provide a closed-form expression for the resulting coarse-grained Hamiltonian after integrating out those virtual sites.",
+    "source_ids": [
+      "W3008973311",
+      "W2932920404"
+    ],
+    "split": "dev"
+  },
+  {
+    "work_id": "W4404515659",
+    "type": "rel-chain",
+    "question": "In the context of machine\u2011learning\u2011driven materials and process design, what segmentation accuracy did the deep learning study achieve on lath\u2011bainite steel microstructures?",
+    "correct_answer": "The deep learning study reported a segmentation accuracy of 90% on the challenging task of lath\u2011bainite segmentation in complex\u2011phase steel, using 30\u201350 annotated micrographs.",
+    "source_ids": [
+      "W4404515659",
+      "W4405511438",
+      "W3156693589"
+    ],
+    "split": "dev"
+  },
+  {
+    "work_id": "W4317466024",
+    "type": "rel-pair",
+    "question": "Regarding transformers for in\u2011context learning, what novel concept do the authors of the cited work introduce to characterize performance limits in transfer learning?",
+    "correct_answer": "They introduce \u201ctransfer exponents,\u201d a new notion of discrepancy between source and target distributions that captures the minimax performance limits as a function of both source and target sample sizes.",
+    "source_ids": [
+      "W4317466024",
+      "W2990709181"
+    ],
+    "split": "dev"
+  },
+  {
+    "work_id": "W4385567101",
+    "type": "rel-chain",
+    "question": "What algorithm introduced in the earlier work repeatedly samples a task, trains on it, and moves the initialization toward the trained weights?",
+    "correct_answer": "The earlier work introduces a new algorithm that repeatedly samples a task, trains on it, and moves the initialization toward the trained weights; this algorithm is called Reptile.",
+    "source_ids": [
+      "W4385567101",
+      "W3205058818",
+      "W2795900505"
+    ],
+    "split": "dev"
+  },
+  {
+    "work_id": "W4403627055",
+    "type": "rel-pair",
+    "question": "Regarding inverse design of terahertz metamaterial sensors, what average mean square error does the cited earlier work report for its deep learning model?",
+    "correct_answer": "The earlier work reports an average mean square error of 1.16\u202f\u00d7\u202f10\u207b\u00b3 for its deep learning model.",
+    "source_ids": [
+      "W4403627055",
+      "W2974878544"
+    ],
+    "split": "dev"
+  },
+  {
+    "work_id": "W4405634384",
+    "type": "rel-pair",
+    "question": "In the survey of graph\u2011learning approaches for de\u202fnovo drug design, what kind of building blocks does the cited hierarchical generation work employ?",
+    "correct_answer": "The cited work uses significantly larger and more flexible graph motifs as the basic building blocks for molecular graph generation, rather than just atoms or simple cycles.",
+    "source_ids": [
+      "W4405634384",
+      "W3005111505"
+    ],
+    "split": "test"
+  },
+  {
+    "work_id": "W4312206462",
+    "type": "rel-pair",
+    "question": "In the context of few-shot transfer learning, which matrix identity do the authors of the cited work use to turn the small number of examples into an advantage?",
+    "correct_answer": "They exploit the Woodbury matrix identity, which allows them to efficiently compute the required matrix inverses and leverage the limited examples for faster adaptation.",
+    "source_ids": [
+      "W4312206462",
+      "W2803895400"
+    ],
+    "split": "test"
+  },
+  {
+    "work_id": "W4402893314",
+    "type": "rel-pair",
+    "question": "In the earlier work on predicting emission wavelengths, which regression method was combined with a random forest model?",
+    "correct_answer": "The earlier study combined least absolute shrinkage and selection operator (Lasso) regression with a random forest model to predict fluorescence emission wavelengths.",
+    "source_ids": [
+      "W4402893314",
+      "W3036933687"
+    ],
+    "split": "test"
+  },
+  {
+    "work_id": "W4402602577",
+    "type": "rel-pair",
+    "question": "In the context of scalable crystal structure relaxation, what magnitude of speedup does the cited work report for simulating molecular spectra?",
+    "correct_answer": "The cited work reports speedups of four to five orders of magnitude when simulating molecular spectra compared to electronic structure reference calculations.",
+    "source_ids": [
+      "W4402602577",
+      "W3126679164"
+    ],
+    "split": "test"
+  },
+  {
+    "work_id": "W4387078269",
+    "type": "rel-pair",
+    "question": "Regarding exceptional materials discovery, what specific role does machine learning play in closed-loop experiments according to the cited earlier work?",
+    "correct_answer": "The earlier work notes that machine learning can be used to plan the course of a materials optimization experiment within an integrated closed\u2011loop system, guiding experimental decisions automatically.",
+    "source_ids": [
+      "W4387078269",
+      "W4206612978"
+    ],
+    "split": "test"
+  },
+  {
+    "work_id": "W4404387406",
+    "type": "rel-chain",
+    "question": "In the machine\u2011learning\u2011driven Fe\u2011Ni\u2011Cr\u2011Al alloy design, what does the earlier ab initio study say about whether high entropy guarantees sluggish diffusion?",
+    "correct_answer": "The ab initio investigation of high\u2011entropy nitrides reports that high entropy alone does not guarantee sluggish diffusion, as quantified by migration barriers. It shows that diffusion rates can vary despite the compositional complexity.",
+    "source_ids": [
+      "W4404387406",
+      "W4391099870",
+      "W4366372001"
+    ],
+    "split": "test"
+  },
+  {
+    "work_id": "W4403534002",
+    "type": "rel-pair",
+    "question": "When designing metamaterials for specific strain\u2011dependent Poisson\u2019s ratios, what fidelity did the cited earlier work report between target and experimentally measured stress\u2011strain curves?",
+    "correct_answer": "The earlier work reported nearly 90% fidelity between the target compressive stress\u2011strain curves and the experimentally measured results.",
+    "source_ids": [
+      "W4403534002",
+      "W4386818352"
+    ],
+    "split": "test"
+  },
+  {
+    "work_id": "W4361188845",
+    "type": "rel-chain",
+    "question": "What algorithm introduced in the earlier work moves the model initialization toward the trained weights of sampled tasks?",
+    "correct_answer": "The earlier work introduces Reptile, an algorithm that repeatedly samples a task, trains on it, and updates the initialization by moving it toward the trained weights of that task.",
+    "source_ids": [
+      "W4361188845",
+      "W3205058818",
+      "W2795900505"
+    ],
+    "split": "test"
+  },
+  {
+    "work_id": "W4283270512",
+    "type": "rel-pair",
+    "question": "In the context of curriculum learning for de novo molecular design, which neural network architecture was employed in the earlier work to generate chemically feasible SMILES strings?",
+    "correct_answer": "The earlier work used a stack\u2011augmented memory network as the generative model to produce chemically feasible SMILES strings.",
+    "source_ids": [
+      "W4283270512",
+      "W2773987374"
+    ],
+    "split": "test"
+  },
+  {
+    "work_id": "W4388184340",
+    "type": "rel-chain",
+    "question": "What algorithm introduced in the earlier work moves the model initialization toward the trained weights of each sampled task?",
+    "correct_answer": "The earlier work introduces Reptile, an algorithm that repeatedly samples a task, trains on it, and updates the initialization by moving it toward the trained weights of that task.",
+    "source_ids": [
+      "W4388184340",
+      "W3205058818",
+      "W2795900505"
+    ],
+    "split": "test"
+  },
+  {
+    "work_id": "W3007881937",
+    "type": "rel-pair",
+    "question": "In the context of few-shot learning with meta-learned confidence, what specific module does the cited earlier work introduce to exploit the manifold structure of the data?",
+    "correct_answer": "The earlier work introduces a graph construction module that learns to build a graph reflecting the manifold structure, enabling label propagation from labeled to unlabeled instances during transductive inference.",
+    "source_ids": [
+      "W3007881937",
+      "W2895671740"
+    ],
+    "split": "test"
+  },
+  {
+    "work_id": "W4387824313",
+    "type": "rel-pair",
+    "question": "In machine learning for small\u2011molecule property prediction, what median R\u00b2 increase did the later study report over the traditional Cubist benchmark?",
+    "correct_answer": "The later study reported a median R\u00b2 increase of 26.7% compared with the Cubist benchmark across 13 ADME data sets.",
+    "source_ids": [
+      "W4387824313",
+      "W2957050889"
+    ],
+    "split": "test"
+  },
+  {
+    "work_id": "W4403051164",
+    "type": "rel-pair",
+    "question": "In the context of identifying crystal structures from powder diffraction, what unique ability does the VAE described in the cited work provide?",
+    "correct_answer": "The VAE can rapidly detect diffraction data that lie outside the distribution it was trained on, effectively identifying novel phases and mixtures that other AI agents cannot recognize.",
+    "source_ids": [
+      "W4403051164",
+      "W3156677575"
+    ],
+    "split": "test"
+  },
+  {
+    "work_id": "W4386884238",
+    "type": "rel-pair",
+    "question": "What is the total number of data records in the auto-generated battery materials database referenced by the earlier work?",
+    "correct_answer": "The database comprises a total of 292,313 data records.",
+    "source_ids": [
+      "W4386884238",
+      "W3047398431"
+    ],
+    "split": "test"
+  },
+  {
+    "work_id": "W4404387406",
+    "type": "rel-chain",
+    "question": "In the machine\u2011learning\u2011designed Fe\u2011Ni\u2011Cr\u2011Al alloy study, what is the reported average relative standard deviation of the five soft\u2011constrained algorithms at three times the maximum experimental creep rupture time?",
+    "correct_answer": "The average relative standard deviation of the five soft\u2011constrained machine learning algorithms is reported to be less than 2.5% at three times the maximum experimental creep rupture time.",
+    "source_ids": [
+      "W4404387406",
+      "W4391099870",
+      "W4310371256"
+    ],
+    "split": "test"
+  },
+  {
+    "work_id": "W4404515659",
+    "type": "rel-chain",
+    "question": "Regarding the holistic ML optimization for material microstructures, what specific ability does the later deep\u2011reinforcement\u2011learning study demonstrate about identifying reachable target structures?",
+    "correct_answer": "The deep reinforcement learning work shows that its extended method can identify which target structures are reachable effectively and efficiently, allowing the algorithm to focus on those targets for sample\u2011efficient processing\u2011path optimization.",
+    "source_ids": [
+      "W4404515659",
+      "W4405511438",
+      "W3165527339"
+    ],
+    "split": "test"
+  },
+  {
+    "work_id": "W7133240241",
+    "type": "rel-chain",
+    "question": "Regarding transformers learning functions in-context, what algorithm introduced in the earlier work updates the model initialization by moving it toward the weights obtained after training on a sampled task?",
+    "correct_answer": "The earlier work introduces an algorithm called Reptile, which repeatedly samples a task, trains on it, and then moves the initialization toward the trained weights on that task.",
+    "source_ids": [
+      "W7133240241",
+      "W3205058818",
+      "W2795900505"
+    ],
+    "split": "test"
+  },
+  {
+    "work_id": "W3023841998",
+    "type": "rel-pair",
+    "question": "Regarding the disorder\u2011tunable semiconductors discussed, what is the computed metastability energy (in meV per atom) of the rocksalt\u2011type phase relative to the wurtzite ground state?",
+    "correct_answer": "The computational structure search indicates that the rocksalt\u2011type MgSnN\u2082 phase is substantially metastable, being more than 70\u202fmeV per atom higher in energy than the wurtzite\u2011type ground state.",
+    "source_ids": [
+      "W3023841998",
+      "W3016154699"
+    ],
+    "split": "test"
+  },
+  {
+    "work_id": "W4404515659",
+    "type": "rel-chain",
+    "question": "In the context of machine\u2011learning\u2011guided material and process design, what specific challenge to data\u2011driven materials science is highlighted in the later work?",
+    "correct_answer": "The later work identifies data veracity, integration of experimental and computational data, data longevity, standardization, and the gap between industrial interests and academic efforts as key challenges, emphasizing that these issues impede progress in data\u2011driven materials science.",
+    "source_ids": [
+      "W4404515659",
+      "W4405511438",
+      "W2972219719"
+    ],
+    "split": "test"
+  },
+  {
+    "work_id": "W3187538624",
+    "type": "rel-pair",
+    "question": "Regarding hybrid organic\u2013inorganic perovskites, how many double perovskite oxide compositions does the cited earlier work predict to be likely stable?",
+    "correct_answer": "The earlier study predicts that 437,828 double perovskite oxide compounds are likely to be stable.",
+    "source_ids": [
+      "W3187538624",
+      "W3122672821"
+    ],
+    "split": "test"
+  }
+]

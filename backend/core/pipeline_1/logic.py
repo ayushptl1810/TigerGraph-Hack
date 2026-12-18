@@ -30,7 +30,7 @@ class PipelineLLMOnly:
         self.fetcher = PaperFetcher()
         
         self.api_key = os.environ.get("GEMINI_API_KEY")
-        self.model_name = os.environ.get("GEMINI_MODEL", "gemini-1.5-flash")
+        self.model_name = os.environ.get("GEMINI_MODEL", "gemini-3.5-flash-lite")
         self.metrics = MetricsService(self.model_name)
         
         if self.api_key:
